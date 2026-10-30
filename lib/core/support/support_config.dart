@@ -1,12 +1,13 @@
 enum SupportDistribution { googlePlay, direct }
 
-enum SupportItem { badge, theme }
+enum SupportItem { tip50, tip300, tip1000 }
 
 final class SupportConfig {
   const SupportConfig({
     this.distribution = SupportDistribution.googlePlay,
-    this.productId = '',
-    this.themeProductId = '',
+    this.tip50ProductId = '',
+    this.tip300ProductId = '',
+    this.tip1000ProductId = '',
     this.ecpayUrl = '',
     this.coffeeUrl = '',
     this.playEcpayAllowed = false,
@@ -17,8 +18,18 @@ final class SupportConfig {
     distribution: String.fromEnvironment('SUPPORT_DISTRIBUTION') == 'direct'
         ? SupportDistribution.direct
         : SupportDistribution.googlePlay,
-    productId: String.fromEnvironment('SUPPORT_BADGE_PRODUCT_ID'),
-    themeProductId: String.fromEnvironment('SUPPORT_THEME_PRODUCT_ID'),
+    tip50ProductId: String.fromEnvironment(
+      'SUPPORT_TIP_50_PRODUCT_ID',
+      defaultValue: 'support_tip_50',
+    ),
+    tip300ProductId: String.fromEnvironment(
+      'SUPPORT_TIP_300_PRODUCT_ID',
+      defaultValue: 'support_tip_300',
+    ),
+    tip1000ProductId: String.fromEnvironment(
+      'SUPPORT_TIP_1000_PRODUCT_ID',
+      defaultValue: 'support_tip_1000',
+    ),
     ecpayUrl: String.fromEnvironment('SUPPORT_ECPAY_URL'),
     coffeeUrl: String.fromEnvironment('SUPPORT_COFFEE_URL'),
     playEcpayAllowed: bool.fromEnvironment('SUPPORT_PLAY_ECPAY_ALLOWED'),
@@ -26,13 +37,18 @@ final class SupportConfig {
   );
 
   final SupportDistribution distribution;
-  final String productId, themeProductId, ecpayUrl, coffeeUrl;
-  String idFor(SupportItem item) =>
-      item == SupportItem.badge ? productId : themeProductId;
-  bool get validProducts =>
-      productId.isEmpty ||
-      themeProductId.isEmpty ||
-      productId != themeProductId;
+  final String tip50ProductId, tip300ProductId, tip1000ProductId;
+  final String ecpayUrl, coffeeUrl;
+  String idFor(SupportItem item) => switch (item) {
+    SupportItem.tip50 => tip50ProductId,
+    SupportItem.tip300 => tip300ProductId,
+    SupportItem.tip1000 => tip1000ProductId,
+  };
+  bool get validProducts {
+    final ids = SupportItem.values.map(idFor).where((id) => id.isNotEmpty);
+    return ids.length == ids.toSet().length;
+  }
+
   final bool playEcpayAllowed, playCoffeeAllowed;
   bool get showPlay => distribution == SupportDistribution.googlePlay;
   bool get showEcpay => !showPlay || playEcpayAllowed;

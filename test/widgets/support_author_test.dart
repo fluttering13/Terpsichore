@@ -8,24 +8,17 @@ import 'package:terpsichore/entrypoints/mobile/screens/support_author_screen.dar
 class FakeStore extends ChangeNotifier implements SupportStore {
   @override
   SupportStoreStatus status = SupportStoreStatus.ready;
-  final owned = <SupportItem>{};
   final bought = <SupportItem>[];
+  final missing = <SupportItem>{};
   @override
-  bool useTheme = false;
-  @override
-  void selectTheme(bool value) {
-    useTheme = value;
-    notifyListeners();
-  }
-
-  @override
-  bool owns(SupportItem item) => owned.contains(item);
-  @override
-  String? priceFor(SupportItem item) => status == SupportStoreStatus.unavailable
+  String? priceFor(SupportItem item) =>
+      status == SupportStoreStatus.unavailable || missing.contains(item)
       ? null
-      : item == SupportItem.badge
-      ? 'NT\$90'
-      : 'NT\$150';
+      : switch (item) {
+          SupportItem.tip50 => 'NT\$50',
+          SupportItem.tip300 => 'NT\$300',
+          SupportItem.tip1000 => 'NT\$1000',
+        };
   @override
   Future<void> initialize() async {}
   @override
@@ -34,7 +27,7 @@ class FakeStore extends ChangeNotifier implements SupportStore {
   }
 
   @override
-  Future<void> restore() async {}
+  Future<void> retry() async {}
 }
 
 void main() {
@@ -74,12 +67,15 @@ void main() {
         coffeeUrl: 'https://buymeacoffee.com/creator',
       ),
     );
-    expect(find.text('Purchase · NT\$90'), findsOneWidget);
-    await tester.ensureVisible(find.text('Purchase · NT\$90'));
-    await tester.tap(find.text('Purchase · NT\$90'));
-    await tester.scrollUntilVisible(find.text('Purchase · NT\$150'), 250);
-    await tester.tap(find.text('Purchase · NT\$150'));
-    expect(store.bought, [SupportItem.badge, SupportItem.theme]);
+    for (final item in SupportItem.values) {
+      final button = find.byKey(ValueKey('support-${item.name}-buy'));
+      await tester.scrollUntilVisible(button, 200);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+    }
+    expect(store.bought, SupportItem.values);
+    expect(find.text('Restore purchases'), findsNothing);
     expect(find.text('Buy Me a Coffee'), findsNothing);
     expect(find.text('ECPay · Taiwan'), findsNothing);
   });
@@ -110,7 +106,7 @@ void main() {
         'https://p.ecpay.com.tw/123',
         'https://buymeacoffee.com/creator',
       ]);
-      expect(store.owned, isEmpty);
+
       expect(store.bought, isEmpty);
     },
   );
@@ -163,29 +159,47 @@ void main() {
         find.text('Unable to open the payment page. Please try again.'),
         findsOneWidget,
       );
-      expect(store.owned, isEmpty);
     },
   );
 
   testWidgets(
-    'owned theme exposes the color switch and cannot be bought twice',
+    'thanks appears only after success and buttons allow repeat support',
     (tester) async {
-      store.owned.add(SupportItem.theme);
       await mount(tester);
-      await tester.scrollUntilVisible(find.byType(SwitchListTile), 250);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(Switch));
+      expect(find.byKey(const ValueKey('support-thanks')), findsNothing);
+      store.status = SupportStoreStatus.pending;
+      store.notifyListeners();
       await tester.pump();
-      expect(store.useTheme, isTrue);
       expect(
         tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Owned'))
-            .onPressed,
-        isNull,
+            .widgetList<FilledButton>(find.byType(FilledButton))
+            .every((b) => b.onPressed == null),
+        isTrue,
       );
-      expect(find.byKey(const ValueKey('support-theme-owned')), findsOneWidget);
+      store.status = SupportStoreStatus.purchased;
+      store.notifyListeners();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('support-thanks')), findsOneWidget);
+      final button = find.byKey(const ValueKey('support-tip50-buy'));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      expect(store.bought, [SupportItem.tip50]);
     },
   );
+
+  testWidgets('unavailable product is disabled without a placeholder price', (
+    tester,
+  ) async {
+    store.missing.add(SupportItem.tip50);
+    await mount(tester);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('support-tip50-buy')))
+          .onPressed,
+      isNull,
+    );
+    expect(find.text('Support ? NT\$50'), findsNothing);
+  });
 
   testWidgets('all channels fit a narrow screen in Chinese and English', (
     tester,

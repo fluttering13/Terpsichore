@@ -29,7 +29,6 @@ final class _SupportAuthorScreenState extends State<SupportAuthorScreen> {
   late final config = widget.config ?? SupportConfig.fromEnvironment();
   late final store = widget.store ?? PlaySupportStore.instance;
   bool _opening = false;
-  bool _restoring = false;
 
   @override
   void initState() {
@@ -60,26 +59,6 @@ final class _SupportAuthorScreenState extends State<SupportAuthorScreen> {
       }
     } finally {
       if (mounted) setState(() => _opening = false);
-    }
-  }
-
-  Future<void> _restore(bool english) async {
-    setState(() => _restoring = true);
-    try {
-      await store.restore();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              english
-                  ? 'Restore requested. Your items will appear when Google Play confirms ownership.'
-                  : '已要求恢復購買，Google Play 確認後會顯示數位小物。',
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _restoring = false);
     }
   }
 
@@ -114,31 +93,42 @@ final class _SupportAuthorScreenState extends State<SupportAuthorScreen> {
                 ),
                 const SizedBox(height: 24),
                 if (config.showPlay) ...[
-                  _playCard(en, SupportItem.badge),
-                  _playCard(en, SupportItem.theme),
-                  if ((store.status == SupportStoreStatus.unavailable ||
-                          store.status == SupportStoreStatus.failed) &&
-                      SupportItem.values.every(
-                        (item) => store.priceFor(item) == null,
-                      ))
+                  Text(
+                    en
+                        ? 'Voluntary, one-time support with no digital rewards. No subscription; you can support again whenever you wish.'
+                        : '自願的一次性支持，不提供數位回饋、不會自動續訂。你可以依自己的步調再次支持。',
+                  ),
+                  const SizedBox(height: 12),
+                  if (store.status == SupportStoreStatus.purchased)
+                    Text(
+                      en
+                          ? 'Thank you for being part of this journey.'
+                          : '謝謝你，讓獨立開發的路上多了一位同行的人。',
+                      key: const ValueKey('support-thanks'),
+                    ),
+                  if (store.status == SupportStoreStatus.pending)
+                    Text(
+                      en
+                          ? 'Waiting for Google Play to complete payment…'
+                          : '等待 Google Play 完成付款…',
+                    ),
+                  if (store.status == SupportStoreStatus.loading)
+                    const LinearProgressIndicator(),
+                  for (final item in SupportItem.values) _playCard(en, item),
+                  if (store.status == SupportStoreStatus.unavailable ||
+                      store.status == SupportStoreStatus.failed) ...[
+                    Text(
+                      en
+                          ? 'Unable to complete the request. Please reconnect to Google Play.'
+                          : '暫時無法完成要求，請重新連線 Google Play。',
+                    ),
                     TextButton(
-                      onPressed: store.initialize,
+                      onPressed: store.retry,
                       child: Text(
                         en ? 'Retry Google Play' : '重新連線 Google Play',
                       ),
                     ),
-                  TextButton(
-                    onPressed:
-                        store.status != SupportStoreStatus.loading &&
-                            store.status != SupportStoreStatus.pending &&
-                            !_restoring &&
-                            SupportItem.values.any(
-                              (item) => store.priceFor(item) != null,
-                            )
-                        ? () => _restore(en)
-                        : null,
-                    child: Text(en ? 'Restore purchases' : '恢復購買'),
-                  ),
+                  ],
                 ],
                 if (config.showEcpay)
                   _externalCard(
@@ -163,103 +153,59 @@ final class _SupportAuthorScreenState extends State<SupportAuthorScreen> {
   );
 
   Widget _playCard(bool en, SupportItem item) {
-    final pending = store.status == SupportStoreStatus.pending;
-    final loading = store.status == SupportStoreStatus.loading;
     final price = store.priceFor(item);
-    final available = price != null;
-    final owned = store.owns(item);
-    final badge = item == SupportItem.badge;
+    final ready =
+        store.status == SupportStoreStatus.ready ||
+        store.status == SupportStoreStatus.purchased;
+    final title = switch (item) {
+      SupportItem.tip50 =>
+        en ? 'A cup of tea, a little encouragement' : '一杯茶，一份繼續開發的動力',
+      SupportItem.tip300 => en ? 'Give the creator a boost' : '為作者加點油',
+      SupportItem.tip1000 => en ? 'A warm-hearted supporter' : '成為開發路上的暖心後盾',
+    };
+    final description = switch (item) {
+      SupportItem.tip50 =>
+        en
+            ? 'If Terpsichore helped your practice, a cup of tea brings warmth to the next day of development.'
+            : '如果 Terpsichore 曾陪你找到一點進步，歡迎請作者喝杯茶。你的小小心意，是繼續開發的溫暖動力。',
+      SupportItem.tip300 =>
+        en
+            ? 'Thank you for encouraging every fix, test and fresh attempt to make this app better.'
+            : '每一次修改、測試與重新嘗試，都因為你的鼓勵多了一份力量。謝謝你支持背後那個努力把工具做好的人。',
+      SupportItem.tip1000 =>
+        en
+            ? 'Your trust means a great deal. Thank you for helping this independent project grow. Please give only what feels comfortable.'
+            : '這是一份很有分量的信任，謝謝你陪這個小小的獨立專案慢慢成長。請在自己輕鬆負擔的範圍內支持。',
+    };
     return _card(
       children: [
-        Text('Google Play', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
-        Center(
-          child: Semantics(
-            label: badge
-                ? (en ? 'Dancing star supporter badge' : '舞動之星支持者徽章')
-                : (en ? 'Sunrise jade theme preview' : '晨曦金綠主題預覽'),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: badge
-                    ? const Color(0xff403052)
-                    : const Color(0xff10372f),
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xffd6ad68), width: 2),
-              ),
-              child: Icon(
-                badge ? Icons.auto_awesome : Icons.palette_outlined,
-                size: 48,
-                color: const Color(0xffffd78b),
-              ),
-            ),
-          ),
+        Icon(
+          switch (item) {
+            SupportItem.tip50 => Icons.local_cafe_outlined,
+            SupportItem.tip300 => Icons.favorite_outline,
+            SupportItem.tip1000 => Icons.volunteer_activism_outlined,
+          },
+          size: 36,
+          color: const Color(0xffff9eb7),
         ),
         const SizedBox(height: 12),
-        Text(
-          badge
-              ? (en ? 'Dancing star · Commemorative badge' : '舞動之星・紀念徽章')
-              : (en ? 'Sunrise jade · Color theme' : '晨曦金綠・配色主題'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        Text(
-          badge
-              ? (en
-                    ? 'Collect this badge on your support page.'
-                    : '在支持頁收藏這枚紀念徽章。')
-              : (en
-                    ? 'A jade and gold palette for app controls and navigation. Video content and the home artwork keep their original colors.'
-                    : '將 App 控制元件與導覽換成金綠配色，影片內容與首頁主視覺保留原色。'),
-        ),
-        Text(
-          en
-              ? 'One-time purchase, priced separately. Restore with the same Google Play account. No subscription.'
-              : '各自定價、一次購買，可使用同一 Google Play 帳號恢復。不會自動續訂。',
-        ),
-        const SizedBox(height: 12),
-        if (owned)
-          Text(
-            en ? 'In your collection — thank you!' : '已收藏，謝謝你的支持！',
-            key: ValueKey('support-${item.name}-owned'),
-          ),
-        if (owned && !badge)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(en ? 'Use sunrise jade' : '使用晨曦金綠配色'),
-            value: store.useTheme,
-            onChanged: store.selectTheme,
-          ),
-        if (pending)
-          Text(
-            en
-                ? 'Waiting for Google Play to complete payment…'
-                : '等待 Google Play 完成付款…',
-          ),
-        if (loading) const LinearProgressIndicator(),
-        if (!available && !loading)
-          Text(
-            en
-                ? 'Google Play purchases are currently unavailable.'
-                : '目前暫不提供 Google Play 購買。',
-          ),
-        if (store.status == SupportStoreStatus.failed)
-          Text(
-            en
-                ? 'Unable to complete the request. Please try again or restore purchases.'
-                : '暫時無法完成要求，請重試或恢復購買。',
-          ),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
+        Text(description),
+        const SizedBox(height: 12),
         FilledButton(
-          onPressed: available && !pending && !loading && !owned && !_restoring
-              ? () => store.buy(item)
-              : null,
+          key: ValueKey('support-${item.name}-buy'),
+          onPressed: price != null && ready ? () => store.buy(item) : null,
           child: Text(
-            owned
-                ? (en ? 'Owned' : '已擁有')
-                : available
-                ? (en ? 'Purchase · $price' : '購買・$price')
-                : (en ? 'Unavailable' : '尚未開放'),
+            price == null
+                ? (en ? 'Unavailable' : '尚未開放')
+                : (en ? 'Support · $price' : '支持・$price'),
           ),
+        ),
+        Text(
+          'Google Play',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
     );
@@ -278,8 +224,8 @@ final class _SupportAuthorScreenState extends State<SupportAuthorScreen> {
       const SizedBox(height: 8),
       Text(
         en
-            ? 'Voluntary support with no digital rewards. This does not include Google Play items. Payment opens on an external website.'
-            : '自願打賞，不提供數位回饋，也不包含 Google Play 數位小物。付款會開啟外部網站。',
+            ? 'Voluntary support with no digital rewards. Payment opens on an external website.'
+            : '自願打賞，不提供數位回饋。付款會開啟外部網站。',
       ),
       if (uri == null)
         Text(en ? 'This support option is not available yet.' : '此支持管道尚未開放。'),

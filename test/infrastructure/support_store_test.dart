@@ -10,6 +10,14 @@ class FakeBilling implements InAppPurchase {
   final events = StreamController<List<PurchaseDetails>>.broadcast();
   final completed = <String>[];
   final bought = <String>[];
+  final consumed = <String>[];
+  bool consumeFails = false;
+  Set<String> missing = {};
+  Future<void> consume(PurchaseDetails p) async {
+    if (consumeFails) throw StateError('offline');
+    consumed.add(p.productID);
+  }
+
   Set<String>? queried;
   int restores = 0;
   bool acknowledgeFails = false;
@@ -29,13 +37,13 @@ class FakeBilling implements InAppPurchase {
     if (queryFails) throw StateError('offline');
     return ProductDetailsResponse(
       productDetails: [
-        for (final id in ids)
+        for (final id in ids.where((id) => !missing.contains(id)))
           ProductDetails(
             id: id,
             title: id,
             description: id,
-            price: id == 'badge' ? 'NT\$90.00' : 'NT\$150.00',
-            rawPrice: id == 'badge' ? 90 : 150,
+            price: 'NT\$${id.substring(4)}.00',
+            rawPrice: double.parse(id.substring(4)),
             currencyCode: 'TWD',
           ),
       ],
@@ -44,7 +52,11 @@ class FakeBilling implements InAppPurchase {
   }
 
   @override
-  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
+  Future<bool> buyConsumable({
+    required PurchaseParam purchaseParam,
+    bool autoConsume = true,
+  }) async {
+    expect(autoConsume, isFalse);
     bought.add(purchaseParam.productDetails.id);
     if (buyFails) throw StateError('billing disconnected');
     return buyAccepted;
@@ -72,8 +84,13 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     billing = FakeBilling();
     store = PlaySupportStore(
-      const SupportConfig(productId: 'badge', themeProductId: 'theme'),
+      const SupportConfig(
+        tip50ProductId: 'tip_50',
+        tip300ProductId: 'tip_300',
+        tip1000ProductId: 'tip_1000',
+      ),
       billing: billing,
+      consume: billing.consume,
     );
   });
   tearDown(() async {
@@ -86,12 +103,13 @@ void main() {
     String id,
     PurchaseStatus status, {
     bool complete = false,
+    String token = 'token',
   }) async {
     final purchase = PurchaseDetails(
       productID: id,
       verificationData: PurchaseVerificationData(
         localVerificationData: '',
-        serverVerificationData: '',
+        serverVerificationData: token,
         source: 'google_play',
       ),
       transactionDate: '1',
@@ -101,143 +119,134 @@ void main() {
     await Future<void>.delayed(Duration.zero);
   }
 
+  test('queries three live prices and blocks concurrent checkout', () async {
+    await store.initialize();
+    expect(billing.queried, {'tip_50', 'tip_300', 'tip_1000'});
+    expect(store.priceFor(SupportItem.tip50), 'NT\$50.00');
+    await store.buy(SupportItem.tip300);
+    await store.buy(SupportItem.tip50);
+    expect(billing.bought, ['tip_300']);
+  });
+
+  test('completed support is consumed and can be purchased again', () async {
+    await store.initialize();
+    await store.buy(SupportItem.tip50);
+    await emit('tip_50', PurchaseStatus.purchased, complete: true);
+    expect(billing.completed, ['tip_50']);
+    expect(billing.consumed, ['tip_50']);
+    expect(store.status, SupportStoreStatus.purchased);
+    await emit('tip_50', PurchaseStatus.purchased, complete: true);
+    expect(billing.consumed, ['tip_50'], reason: 'Duplicate event is ignored');
+    await store.buy(SupportItem.tip50);
+    await emit(
+      'tip_50',
+      PurchaseStatus.purchased,
+      complete: true,
+      token: 'second',
+    );
+    expect(billing.bought, ['tip_50', 'tip_50']);
+    expect(billing.consumed, ['tip_50', 'tip_50']);
+  });
+
   test(
-    'independent prices and product IDs come from Play; initialize once',
+    'pending, canceled, failed and unknown purchases are not consumed',
     () async {
       await store.initialize();
-      await store.initialize();
-      expect(billing.queried, {'badge', 'theme'});
-      expect(store.priceFor(SupportItem.badge), 'NT\$90.00');
-      expect(store.priceFor(SupportItem.theme), 'NT\$150.00');
-      expect(billing.restores, 1);
-      await store.buy(SupportItem.theme);
-      expect(billing.bought, ['theme']);
-      await store.buy(SupportItem.badge);
-      expect(billing.bought, [
-        'theme',
-      ], reason: 'Block repeat taps while pending');
+      for (final status in [
+        PurchaseStatus.pending,
+        PurchaseStatus.canceled,
+        PurchaseStatus.error,
+      ]) {
+        await emit('tip_50', status);
+        expect(billing.consumed, isEmpty);
+      }
+      await emit('unknown', PurchaseStatus.purchased, complete: true);
+      expect(billing.completed, isEmpty);
     },
   );
 
-  test('pending, cancellation and errors never deliver items', () async {
-    await store.initialize();
-    for (final status in [
-      PurchaseStatus.pending,
-      PurchaseStatus.canceled,
-      PurchaseStatus.error,
-    ]) {
-      await emit('badge', status);
-      expect(store.owns(SupportItem.badge), isFalse);
-      expect(store.owns(SupportItem.theme), isFalse);
-    }
-    expect(billing.completed, isEmpty);
-  });
-
-  test('badge purchase is acknowledged without granting the theme', () async {
-    await store.initialize();
-    await emit('badge', PurchaseStatus.purchased, complete: true);
-    expect(store.owns(SupportItem.badge), isTrue);
-    expect(store.owns(SupportItem.theme), isFalse);
-    expect(billing.completed, ['badge']);
-    await store.buy(SupportItem.badge);
-    expect(billing.bought, isEmpty);
-    store.selectTheme(true);
-    expect(store.useTheme, isFalse);
-  });
-
   test(
-    'restore delivers theme and supports returning to original colors',
+    'failed consumption blocks checkout until retry recovers transaction',
     () async {
       await store.initialize();
-      await emit('theme', PurchaseStatus.restored, complete: true);
-      expect(store.useTheme, isTrue);
-      expect(store.owns(SupportItem.badge), isFalse);
-      store.selectTheme(false);
-      expect(store.useTheme, isFalse);
-      await emit('theme', PurchaseStatus.restored);
-      expect(
-        store.useTheme,
-        isFalse,
-        reason: 'A repeated restore must not override a user choice',
-      );
-      store.selectTheme(true);
-      expect(store.useTheme, isTrue);
+      billing.consumeFails = true;
+      await emit('tip_50', PurchaseStatus.purchased, complete: true);
+      expect(store.status, SupportStoreStatus.failed);
+      await store.buy(SupportItem.tip50);
+      expect(billing.bought, isEmpty);
+      billing.consumeFails = false;
+      await store.retry();
+      expect(billing.restores, 2);
+      await emit('tip_50', PurchaseStatus.restored);
+      expect(billing.consumed, ['tip_50']);
+      expect(store.status, SupportStoreStatus.purchased);
     },
   );
 
-  test('unknown products do not grant or acknowledge purchases', () async {
-    await store.initialize();
-    await emit('unknown', PurchaseStatus.purchased, complete: true);
-    expect(billing.completed, isEmpty);
-    expect(SupportItem.values.any(store.owns), isFalse);
-  });
-
   test(
-    'failed acknowledgement can be retried through restored delivery',
+    'failed acknowledgement does not consume and retries on redelivery',
     () async {
       await store.initialize();
       billing.acknowledgeFails = true;
-      await emit('badge', PurchaseStatus.purchased, complete: true);
+      await emit('tip_50', PurchaseStatus.purchased, complete: true);
+      expect(billing.consumed, isEmpty);
       expect(store.status, SupportStoreStatus.failed);
       billing.acknowledgeFails = false;
-      await emit('badge', PurchaseStatus.restored, complete: true);
-      expect(store.status, SupportStoreStatus.purchased);
-      expect(billing.completed, ['badge']);
+      await emit('tip_50', PurchaseStatus.restored, complete: true);
+      expect(billing.consumed, ['tip_50']);
     },
   );
 
-  test('missing or duplicate configuration cannot start billing', () async {
+  test(
+    'missing products stay disabled while available products work',
+    () async {
+      billing.missing = {'tip_300', 'tip_1000'};
+      await store.initialize();
+      expect(store.priceFor(SupportItem.tip300), isNull);
+      await store.buy(SupportItem.tip300);
+      expect(billing.bought, isEmpty);
+      await store.buy(SupportItem.tip50);
+      expect(billing.bought, ['tip_50']);
+    },
+  );
+
+  test('empty and duplicate IDs do not query billing', () async {
     for (final config in [
       const SupportConfig(),
-      const SupportConfig(productId: 'same', themeProductId: 'same'),
+      const SupportConfig(tip50ProductId: 'same', tip300ProductId: 'same'),
     ]) {
-      final unavailable = PlaySupportStore(config, billing: billing);
-      await unavailable.initialize();
-      expect(unavailable.status, SupportStoreStatus.unavailable);
-      unavailable.dispose();
+      final other = PlaySupportStore(config, billing: billing);
+      await other.initialize();
+      expect(other.status, SupportStoreStatus.unavailable);
+      other.dispose();
     }
     expect(billing.queried, isNull);
   });
 
-  test('unavailable billing can recover when the user retries', () async {
-    billing.available = false;
-    await store.initialize();
-    expect(store.status, SupportStoreStatus.unavailable);
-    expect(billing.queried, isNull);
-    await store.buy(SupportItem.badge);
-    expect(billing.bought, isEmpty);
-    billing.available = true;
-    await store.initialize();
-    expect(store.status, SupportStoreStatus.ready);
-    expect(billing.restores, 1);
-  });
-
   test(
-    'concurrent initialization shares a query and failed queries retry',
+    'offline queries recover; concurrent initialization is shared',
     () async {
       billing.queryFails = true;
       await Future.wait([store.initialize(), store.initialize()]);
       expect(billing.queries, 1);
       expect(store.status, SupportStoreStatus.failed);
       billing.queryFails = false;
-      await store.initialize();
-      expect(billing.queries, 2);
+      await store.retry();
       expect(store.status, SupportStoreStatus.ready);
     },
   );
 
   test(
-    'rejected and failed checkout release the pending state without rewards',
+    'rejected checkout releases pending state and errors allow retry',
     () async {
       await store.initialize();
       billing.buyAccepted = false;
-      await store.buy(SupportItem.badge);
+      await store.buy(SupportItem.tip50);
       expect(store.status, SupportStoreStatus.ready);
       billing.buyFails = true;
-      await store.buy(SupportItem.badge);
+      await store.buy(SupportItem.tip50);
       expect(store.status, SupportStoreStatus.failed);
-      expect(SupportItem.values.any(store.owns), isFalse);
-      expect(billing.completed, isEmpty);
+      expect(billing.consumed, isEmpty);
     },
   );
 }

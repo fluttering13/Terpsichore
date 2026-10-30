@@ -20,39 +20,31 @@ final class TerpsichoreApp extends StatelessWidget {
   const TerpsichoreApp({super.key});
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: PlaySupportStore.instance,
-    builder: (context, _) => ValueListenableBuilder<AppLanguage>(
-      valueListenable: EmotionBackmailService.language,
-      builder: (context, language, _) => MaterialApp(
-        title: 'Terpsichore',
-        scaffoldMessengerKey: EasterEggService.instance.messengerKey,
-        navigatorObservers: [_eggRoutes],
-        locale: language == AppLanguage.english
-            ? const Locale('en')
-            : const Locale('zh', 'TW'),
-        supportedLocales: const [Locale('zh', 'TW'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: PlaySupportStore.instance.useTheme
-                ? const Color(0xff80d7b4)
-                : const Color(0xff8d4cf6),
-            secondary: PlaySupportStore.instance.useTheme
-                ? const Color(0xffffd78b)
-                : null,
-            brightness: Brightness.dark,
-          ),
-          scaffoldBackgroundColor: const Color(0xff0f0d14),
-          cardTheme: const CardThemeData(
-            color: Color(0xff1b1822),
-            margin: EdgeInsets.zero,
-          ),
-          useMaterial3: true,
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+    valueListenable: EmotionBackmailService.language,
+    builder: (context, language, _) => MaterialApp(
+      title: 'Terpsichore',
+      scaffoldMessengerKey: EasterEggService.instance.messengerKey,
+      navigatorObservers: [_eggRoutes],
+      locale: language == AppLanguage.english
+          ? const Locale('en')
+          : const Locale('zh', 'TW'),
+      supportedLocales: const [Locale('zh', 'TW'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xff8d4cf6),
+          brightness: Brightness.dark,
         ),
-        home: const PermissionReminder(child: _HomeShell()),
+        scaffoldBackgroundColor: const Color(0xff0f0d14),
+        cardTheme: const CardThemeData(
+          color: Color(0xff1b1822),
+          margin: EdgeInsets.zero,
+        ),
+        useMaterial3: true,
       ),
+      home: const PermissionReminder(child: _HomeShell()),
     ),
   );
 }
