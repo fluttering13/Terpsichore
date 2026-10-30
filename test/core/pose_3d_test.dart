@@ -205,7 +205,58 @@ void main() {
       const Pose3dFrame(.2, null),
     ], 10);
     expect(edges.at(0, interpolate: true).points, isNull);
+    expect(edges.at(0, interpolate: false).points, isNull);
     expect(edges.at(.2, interpolate: true).points, isNull);
+  });
+
+  test('brief startup dropout extrapolates motion for playback and export', () {
+    final points = List.filled(17, const Pose3dPoint(1, 2, 3));
+    for (final fps in [5, 10]) {
+      final sequence = Pose3dSequence([
+        const Pose3dFrame(0, null),
+        if (fps == 10) const Pose3dFrame(.1, null),
+        Pose3dFrame(.2, points),
+        Pose3dFrame(
+          .2 + 1 / fps,
+          List.filled(17, Pose3dPoint(1 + 2 / fps, 2, 3)),
+        ),
+      ], fps);
+      for (var frame = 0; frame < 6; frame++) {
+        final pose = sequence.at(frame / 30, interpolate: true);
+        expect(pose.points!.first.x, closeTo(.6 + 2 * frame / 30, 1e-6));
+        expect(pose.interpolated, isTrue);
+      }
+      expect(sequence.at(0, interpolate: false).points, isNull);
+      expect(sequence.frames.first.points, isNull);
+    }
+    for (final frames in <List<Pose3dFrame>>[
+      [],
+      [const Pose3dFrame(0, null)],
+      [const Pose3dFrame(0, null), Pose3dFrame(.2, points)],
+      [
+        const Pose3dFrame(0, null),
+        Pose3dFrame(.201, points),
+        Pose3dFrame(.301, points),
+      ],
+      [
+        const Pose3dFrame(0, null),
+        Pose3dFrame(.1, points),
+        const Pose3dFrame(.2, null),
+        Pose3dFrame(.3, points),
+      ],
+      [
+        const Pose3dFrame(0, null),
+        const Pose3dFrame(.05, null),
+        const Pose3dFrame(.1, null),
+        Pose3dFrame(.15, points),
+        Pose3dFrame(.2, points),
+      ],
+    ]) {
+      expect(
+        Pose3dSequence(frames, 10).at(0, interpolate: true).points,
+        isNull,
+      );
+    }
   });
 
   test('defaults and retired Heavy settings migrate to NLF at 10 FPS', () {

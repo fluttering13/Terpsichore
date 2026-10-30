@@ -196,6 +196,10 @@ final class Pose3dPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // CustomPaint shares its canvas with earlier siblings. drawColor otherwise
+    // clears their controls too, even though hit testing still finds them.
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
     canvas.drawColor(const Color(0xff101923), BlendMode.src);
     final scale = math.min(size.width / 5.4, size.height / 3.2) * camera.zoom;
     for (var side = 0; side < 2; side++) {
@@ -301,6 +305,7 @@ final class Pose3dPainter extends CustomPainter {
         ..color = const Color(0xff344653)
         ..strokeWidth = 1,
     );
+    canvas.restore();
   }
 
   @override

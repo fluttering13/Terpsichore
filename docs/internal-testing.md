@@ -1,6 +1,10 @@
 # Google Play 內部測試
 
-套件名稱：`com.fluttering13.terpsichore`。本次版本為 `0.1.0+2`（versionCode 2）。
+套件名稱：`com.fluttering13.terpsichore`。本次版本為 `0.1.0+4`（versionCode 4）。
+
+2026-10-31 正式版候選包：修正 3D 人體偵測缺失時的旋轉重試、短暫開頭缺失補正，以及骨架背景遮住重新推論／設定按鈕。upload-key 簽署 AAB 位於本機 `build/releases/Terpsichore-0.1.0+4.aab`（352,534,566 bytes），SHA-256 為 `1ffef21d83d5f61dc247a4d32ac3581c6a48641be78895f68359f8239c51c245`。bundletool validate、JAR 簽章、版本與非 debug manifest、NLF 模型雜湊、shader 打包及 48 個直接封裝 ELF 的 16 KB PT_LOAD 對齊檢查通過；R8 保留 `WorkDatabase_Impl()`。305 項 Flutter 測試、26 項 JVM 測試及 1 項實機恢復測試通過，按鈕顯示另經實機確認。此輪模擬器缺少硬體加速，軟體模式亦未能啟動，因此 **此 release AAB 尚未完成冷啟動測試**，先前實機功能測試使用 debug APK。未上傳 Play Console；上傳前請確認 versionCode 4 尚未使用。報告：`build/releases/release-v4-report.json`。
+
+2026-10-02 封測包：以 `90a06ac` 加上版本號更新建置 upload-key 簽署 release AAB（459,032,662 bytes），SHA-256 為 `1b415af89c3d70a5dcde5e5f365b0980300e10c786806e6e3d34ad8c3a1c9925`。bundletool validate、JAR 簽章驗證、NLF 模型雜湊與 shader 打包檢查通過，48 個直接封裝的 arm64-v8a／x86_64 ELF 通過 PT_LOAD 16 KB 對齊檢查。R8 保留 `WorkDatabase_Impl()`。由同一 AAB 產生的 API 36 模擬器 split APK（僅測試用 debug key 簽署）完成兩次冷啟動，首頁可見且程序存活。尚未上傳 Play Console。驗證報告位於 `build/closed-test-v3-report.json`，啟動證據位於 `build/release-startup/`。
 
 ## 本機簽署與建置
 
@@ -12,10 +16,12 @@ Release 使用 upload key，不再使用 Android debug key。首次準備已在�
 兩者均由 `android/.gitignore` 排除。請將這兩個檔案一起備份至你控制的安全位置；不要加入 Git、貼到聊天或放進 App assets。重新 clone 專案後，需還原它們才能建置 signed release。日後使用相同 upload key 更新此 Play App；若已在 Console 登錄其他 upload key，應先核對／處理重設流程，不能直接換 key 更新。
 
 ```powershell
-flutter build appbundle --release --dart-define-from-file=config/support.example.json
+flutter build appbundle --release --target-platform android-arm64,android-x64 --dart-define-from-file=config/support.example.json
 ```
 
 輸出：`build/app/outputs/bundle/release/app-release.aab`。
+
+Release 的 `ndk.abiFilters` 限定 arm64-v8a／x86_64，避免相依套件殘留的 32 位元函式庫讓 Play 誤判支援沒有封裝 Flutter 引擎的架構。
 
 此設定目前沒有真實商品 ID、收款網址；內購顯示尚未開放，Google Play 版外部付款入口隱藏。此包可先測核心功能，不會提供真實付款。設定商品後需另外驗證 Play 內購。
 

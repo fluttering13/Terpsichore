@@ -6,6 +6,49 @@ import 'package:terpsichore/core/ab_analysis/pose_3d.dart';
 import 'package:terpsichore/entrypoints/mobile/widgets/pose_3d_view.dart';
 
 void main() {
+  testWidgets('pose background preserves controls outside the viewport', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final renderer = await Pose3dRenderer.load();
+      try {
+        for (final activeRenderer in [null, renderer]) {
+          final recorder = ui.PictureRecorder();
+          final canvas = Canvas(recorder);
+          canvas.drawColor(const Color(0xffef1234), BlendMode.src);
+          canvas.save();
+          canvas.translate(30, 60);
+          Pose3dPainter(
+            const Pose3dFrame(0, null),
+            const Pose3dFrame(0, null),
+            Pose3dCamera(),
+            renderer: activeRenderer,
+          ).paint(canvas, const Size(240, 160));
+          // A painter must also restore its clip for later siblings.
+          canvas.drawRect(
+            const Rect.fromLTWH(0, 180, 10, 10),
+            Paint()..color = const Color(0xff12ef34),
+          );
+          canvas.restore();
+          final picture = recorder.endRecording();
+          final image = await picture.toImage(300, 300);
+          final bytes = (await image.toByteData())!.buffer.asUint8List();
+          image.dispose();
+          picture.dispose();
+          List<int> pixel(int x, int y) =>
+              bytes.sublist((y * 300 + x) * 4, (y * 300 + x) * 4 + 4);
+          for (final point in [(150, 30), (15, 140), (285, 140), (150, 270)]) {
+            expect(pixel(point.$1, point.$2), [239, 18, 52, 255]);
+          }
+          expect(pixel(35, 245), [18, 239, 52, 255]);
+          expect(pixel(35, 65), [16, 25, 35, 255]);
+        }
+      } finally {
+        renderer.dispose();
+      }
+    });
+  });
+
   testWidgets('per-pixel occlusion is independent of bone submission order', (
     tester,
   ) async {

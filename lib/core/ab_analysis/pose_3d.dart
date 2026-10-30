@@ -172,7 +172,34 @@ final class Pose3dSequence {
       while (i < frames.length && frames[i].points == null) {
         i++;
       }
-      // Never extrapolate at the edges or bridge long tracking losses.
+      // Extrapolate a brief startup dropout from two consecutive detections.
+      // This is a motion estimate only; raw samples remain unchanged.
+      if (start == 0 && i + 1 < frames.length && i <= 2) {
+        final first = frames[i];
+        final next = frames[i + 1];
+        final span = first.seconds - frames.first.seconds;
+        final step = next.seconds - first.seconds;
+        if (span > 0 &&
+            span <= .2 + 1e-7 &&
+            step > 0 &&
+            step <= .6 + 1e-7 &&
+            step <= 1.6 / samplingFps &&
+            next.points != null &&
+            first.points!.length == next.points!.length) {
+          for (var j = 0; j < i; j++) {
+            final t = (frames[j].seconds - first.seconds) / step;
+            result[j] = Pose3dFrame(
+              frames[j].seconds,
+              List.generate(
+                first.points!.length,
+                (k) => first.points![k].lerp(next.points![k], t),
+              ),
+              interpolated: true,
+            );
+          }
+        }
+      }
+      // Do not extend trailing gaps or bridge long tracking losses.
       if (start == 0 || i == frames.length || i - start > 2) continue;
       final a = frames[start - 1], b = frames[i];
       final span = b.seconds - a.seconds;
