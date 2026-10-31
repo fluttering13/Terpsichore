@@ -11,10 +11,12 @@ final class SavedProjectControls extends StatelessWidget {
     required this.canSave,
     required this.onSave,
     required this.onLoad,
+    this.enabled = true,
   });
 
   final SavedProjectMode mode;
   final bool canSave;
+  final bool enabled;
   final VoidCallback onSave;
   final ValueChanged<SavedProject> onLoad;
 
@@ -25,16 +27,21 @@ final class SavedProjectControls extends StatelessWidget {
       IconButton(
         visualDensity: VisualDensity.compact,
         tooltip: appText(context, "開啟已儲存{0}", [appText(context, mode.label)]),
-        onPressed: () async {
-          final project = await showSavedProjectLibrary(context, mode: mode);
-          if (project != null) onLoad(project);
-        },
+        onPressed: !enabled
+            ? null
+            : () async {
+                final project = await showSavedProjectLibrary(
+                  context,
+                  mode: mode,
+                );
+                if (project != null) onLoad(project);
+              },
         icon: const Icon(Icons.folder_open_outlined),
       ),
       IconButton(
         visualDensity: VisualDensity.compact,
         tooltip: appText(context, "儲存目前{0}", [appText(context, mode.label)]),
-        onPressed: canSave ? onSave : null,
+        onPressed: enabled && canSave ? onSave : null,
         icon: const Icon(Icons.save_outlined),
       ),
     ],

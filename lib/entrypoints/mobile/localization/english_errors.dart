@@ -1,5 +1,24 @@
 // Authored processing errors; external diagnostics remain verbatim.
 const englishErrors = <String, String>{
+  '片段時間或音量無效': 'Invalid clip timing or volume',
+  '同一軌的片段不能重疊，請移動到空白位置':
+      'Clips on the same track cannot overlap. Move the clip to an empty area.',
+  '請將播放游標移到片段內部再分割': 'Move the playhead inside the clip before splitting.',
+  '不支援的剪輯專案版本': 'Unsupported video editing project version',
+  '請先加入影片': 'Add a video first',
+  '這個檔案沒有音軌，請選擇有聲音的影片或音檔':
+      'This file has no audio track. Choose a video with sound or an audio file.',
+  '無法讀取素材，請選擇有效的影片或音檔':
+      'Could not read the media. Choose a valid video or audio file.',
+  '無法讀取影片中的音軌': 'Could not read the audio track from this video',
+  '已取消': 'Cancelled',
+  '媒體處理失敗，請確認素材可以播放，或改用其他格式':
+      'Media processing failed. Check that the source plays correctly, or try another format.',
+  '這個影片沒有原聲，無法比對音樂': 'This video has no original audio to match against.',
+  '請先裁切：影片最多 10 分鐘，原聲帶最多 20 分鐘':
+      'Trim first: the reference video can be up to 10 minutes and the soundtrack up to 20 minutes.',
+  '找不到素材 / Missing media: {0}': 'Missing media: {0}',
+  '草稿儲存失敗 / Draft save failed: {0}': 'Draft save failed: {0}',
   '3D Pose 目前支援 Android': '3D Pose currently supports Android only',
   '無法建立 3D 模型': 'Could not initialize the 3D model',
   '無法繪製 3D 影格': 'Could not render the 3D frame',

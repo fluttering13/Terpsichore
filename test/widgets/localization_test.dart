@@ -21,8 +21,25 @@ import 'package:terpsichore/entrypoints/mobile/screens/music_practice_screen.dar
 import 'package:terpsichore/entrypoints/mobile/screens/notification_settings_screen.dart';
 import 'package:terpsichore/entrypoints/mobile/screens/video_conversion_screen.dart';
 import 'package:terpsichore/entrypoints/mobile/widgets/saved_project_controls.dart';
+import 'package:terpsichore/core/video_editing/edit_project.dart';
+import 'package:terpsichore/entrypoints/mobile/screens/video_editor_screen.dart';
+import 'package:terpsichore/infrastructure/video_editing/edit_media_service.dart';
 import 'package:terpsichore/infrastructure/engagement/easter_egg_service.dart';
 import 'package:terpsichore/infrastructure/engagement/emotion_backmail_service.dart';
+
+class _EditorMedia extends EditMediaService {
+  @override
+  Future<EditProject?> load() async => EditProject([
+    const EditClip(
+      id: 'v',
+      path: 'v',
+      label: 'Dance video',
+      sourceDuration: 20,
+      outPoint: 10,
+      start: 3,
+    ),
+  ]);
+}
 
 void main() {
   setUp(() {
@@ -60,6 +77,41 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'video editor has English project controls, gap actions and validation errors',
+    (tester) async {
+      await mount(tester, VideoEditorScreen(mediaService: _EditorMedia()));
+      expect(find.text('Video editor'), findsOneWidget);
+      expect(find.byTooltip('Open saved Video editor'), findsOneWidget);
+      expect(find.byTooltip('Save current Video editor'), findsOneWidget);
+      tester
+          .widget<SavedProjectControls>(find.byType(SavedProjectControls))
+          .onSave();
+      await tester.pumpAndSettle();
+      expect(find.text('Save video editing project'), findsOneWidget);
+      expect(find.text('Project name'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      final gap = find.byKey(const ValueKey('remove-gap-list'));
+      await tester.ensureVisible(gap);
+      await tester.pumpAndSettle();
+      expect(find.text('Remove gaps (1)'), findsOneWidget);
+      final clip = find.byKey(const ValueKey('clip-0-v'));
+      await tester.ensureVisible(clip);
+      await tester.pumpAndSettle();
+      await tester.longPress(clip);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Split at playhead'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Move the playhead inside the clip before splitting.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   test('every egg has a complete English translation', () {
     expect(easterEggsEnglish.keys, unorderedEquals(easterEggs.keys));

@@ -327,6 +327,8 @@ const englishMessages = <String, String>{
   "開啟已儲存{0}": "Open saved {0}",
   "儲存目前{0}": "Save current {0}",
   "儲存練習專案": "Save practice project",
+  "儲存影片剪輯專案": "Save video editing project",
+  "影片剪輯": "Video editor",
   "專案名稱": "Project name",
   "例如：Hip Hop 第一段": "e.g. Hip Hop, first section",
   "重新命名專案": "Rename project",

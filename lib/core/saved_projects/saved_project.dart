@@ -1,10 +1,11 @@
-enum SavedProjectMode { learning, analysis, musicPractice }
+enum SavedProjectMode { learning, analysis, musicPractice, videoEditing }
 
 extension SavedProjectModeLabel on SavedProjectMode {
   String get label => switch (this) {
     SavedProjectMode.learning => '學習模式',
     SavedProjectMode.analysis => 'A+B 分析',
     SavedProjectMode.musicPractice => '純音樂練習',
+    SavedProjectMode.videoEditing => '影片剪輯',
   };
 }
 

@@ -203,6 +203,17 @@ final class _FeatureMenu extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         _FeatureCard(
+          icon: Icons.movie_edit,
+          accent: const Color(0xffffba75),
+          title: english ? 'Video editor' : '影片剪輯',
+          description: english
+              ? 'Trim video, mix audio tracks and align a soundtrack to dance footage'
+              : '影片裁切、多音軌混音，將原聲帶對齊舞蹈影片',
+          actionLabel: english ? 'Start editing' : '開始剪輯影片',
+          onTap: () => onOpenFeature(6),
+        ),
+        const SizedBox(height: 10),
+        _FeatureCard(
           icon: Icons.school_outlined,
           accent: const Color(0xffc69cff),
           title: english ? 'Learning mode' : '學習模式',

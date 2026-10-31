@@ -4,7 +4,7 @@ import 'package:terpsichore/entrypoints/mobile/terpsichore_app.dart';
 import 'package:terpsichore/infrastructure/engagement/emotion_backmail_service.dart';
 
 void main() {
-  testWidgets('shows all five dancer workflows', (tester) async {
+  testWidgets('shows all six dancer workflows', (tester) async {
     await tester.pumpWidget(const TerpsichoreApp());
 
     expect(find.text('選擇練習方式'), findsOneWidget);
@@ -13,7 +13,9 @@ void main() {
     expect(find.text('純音樂練習'), findsOneWidget);
     expect(find.text('影片轉檔'), findsOneWidget);
     expect(find.text('平台影片下載'), findsOneWidget);
+    expect(find.text('影片剪輯'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('開始舞蹈練習'));
     await tester.tap(find.text('開始舞蹈練習'));
     await tester.pumpAndSettle();
     expect(find.text('選一支舞蹈影片開始練習'), findsOneWidget);

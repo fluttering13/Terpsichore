@@ -1,6 +1,7 @@
 import 'package:terpsichore/infrastructure/engagement/easter_egg_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'widgets/scrollable_navigation_bar.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:terpsichore/infrastructure/engagement/emotion_backmail_service.dart';
 
@@ -9,6 +10,7 @@ import 'screens/home_screen.dart';
 import 'screens/learning_mode_screen.dart';
 import 'screens/music_practice_screen.dart';
 import 'screens/video_conversion_screen.dart';
+import 'screens/video_editor_screen.dart';
 import 'screens/platform_video_download_screen.dart';
 import 'widgets/permission_reminder.dart';
 import 'widgets/learning_controls_controller.dart';
@@ -123,10 +125,13 @@ final class _HomeShellState extends State<_HomeShell>
 
   int _index = 0;
   bool _navigationExpanded = false;
+  bool _editorOpened = false;
+  static const _navigationOrder = [0, 6, 1, 2, 3, 4, 5];
 
   void _openFeature(int index) => setState(() {
     EasterEggService.instance.selectPage(index);
     _index = index;
+    if (index == 6) _editorOpened = true;
     _navigationExpanded = false;
     _learningControls.enabled = _index == 1 && _learningReady;
   });
@@ -165,6 +170,10 @@ final class _HomeShellState extends State<_HomeShell>
                 const MusicPracticeScreen(),
                 const VideoConversionScreen(),
                 const PlatformVideoDownloadScreen(),
+                if (_editorOpened)
+                  VideoEditorScreen(active: _index == 6)
+                else
+                  const SizedBox.shrink(),
               ],
             ),
             bottomNavigationBar: _index == 1 && !_learningControls.visible
@@ -175,14 +184,20 @@ final class _HomeShellState extends State<_HomeShell>
                       duration: const Duration(milliseconds: 220),
                       alignment: Alignment.bottomCenter,
                       child: _navigationExpanded
-                          ? NavigationBar(
-                              selectedIndex: _index,
-                              onDestinationSelected: _openFeature,
+                          ? ScrollableNavigationBar(
+                              selectedIndex: _navigationOrder.indexOf(_index),
+                              onDestinationSelected: (index) =>
+                                  _openFeature(_navigationOrder[index]),
                               destinations: [
                                 NavigationDestination(
                                   icon: const Icon(Icons.home_outlined),
                                   selectedIcon: const Icon(Icons.home),
                                   label: english ? 'Home' : '首頁',
+                                ),
+                                NavigationDestination(
+                                  icon: const Icon(Icons.movie_outlined),
+                                  selectedIcon: const Icon(Icons.movie_edit),
+                                  label: english ? 'Editor' : '剪輯',
                                 ),
                                 NavigationDestination(
                                   icon: const Icon(Icons.school_outlined),
@@ -233,6 +248,7 @@ final class _HomeShellState extends State<_HomeShell>
                                         2 => Icons.compare,
                                         3 => Icons.music_note,
                                         5 => Icons.download,
+                                        6 => Icons.movie_edit,
                                         _ => Icons.video_settings,
                                       }, size: 18),
                                       const SizedBox(width: 6),

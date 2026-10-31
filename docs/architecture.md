@@ -2,6 +2,18 @@
 
 ## Bounded contexts
 
+### Video Editing
+
+Owns ordered video layers with top-layer picture and original-audio priority,
+independent mixed audio tracks, non-destructive source bounds, track reordering,
+gap-preserving edits, per-track gap removal, replacement ripple, fades and undo
+history. Clips cannot overlap within one track; the latest video end bounds the
+composition. Pure Dart music fingerprints propose soundtrack offsets;
+the user auditions a candidate before applying it. Infrastructure persists the
+draft and imported media. Native live playback and FFmpeg export share layer
+priority and timeline coordinates.
+See [video-editor.md](video-editor.md) for first-version behavior and limits.
+
 ### Learning Mode
 
 Owns rehearsal semantics: a loop range, rest duration, playback speed, and a
