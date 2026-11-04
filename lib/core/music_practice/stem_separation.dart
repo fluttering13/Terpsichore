@@ -2,7 +2,7 @@ import 'music_practice_source.dart';
 
 enum MusicStem { drums, bass, other, vocals, guitar, piano }
 
-enum StemSeparationStage { preparingAudio, downloadingModel, separating }
+enum StemSeparationStage { preparingAudio, preparingModel, separating }
 
 final class StemSeparationUpdate {
   const StemSeparationUpdate({required this.stage, required this.progress});

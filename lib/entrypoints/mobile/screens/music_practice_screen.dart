@@ -133,7 +133,7 @@ final class _MusicPracticeScreenState extends State<MusicPracticeScreen> {
       _busy = true;
       _error = null;
       _progress = const StemSeparationUpdate(
-        stage: StemSeparationStage.downloadingModel,
+        stage: StemSeparationStage.preparingModel,
         progress: 0,
       );
     });
@@ -709,7 +709,7 @@ final class _MusicPracticeScreenState extends State<MusicPracticeScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  appText(context, "首次使用會下載約 136 MB 模型；處理完全在本機進行。"),
+                  appText(context, "AI 模型已內建，無需另外下載；處理完全在本機進行。"),
                   style: TextStyle(fontSize: 12),
                 ),
               ],
@@ -1316,9 +1316,9 @@ final class _SeparationProgressCard extends StatelessWidget {
         context,
         "正在準備 44.1 kHz 音訊",
       ),
-      StemSeparationStage.downloadingModel => appText(
+      StemSeparationStage.preparingModel => appText(
         context,
-        "正在下載 AI 六軌分離模型",
+        "正在準備內建 AI 六軌分離模型",
       ),
       StemSeparationStage.separating => appText(context, "正在本機分離六軌"),
     };

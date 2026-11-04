@@ -83,6 +83,20 @@ final class _PermissionReminderDialogState
     extends State<PermissionReminderDialog> {
   bool _opening = false;
   bool _failed = false;
+  bool _closing = false;
+
+  void _closeWhenReady() {
+    if (_closing) return;
+    _closing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _closing = false;
+      if (mounted &&
+          !EmotionBackmailService.notificationSettings.value.needsPermission &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context);
+      }
+    });
+  }
 
   Future<void> _open(Future<void> Function() action) async {
     setState(() {
@@ -104,12 +118,17 @@ final class _PermissionReminderDialogState
   ) => ValueListenableBuilder<NotificationSettings>(
     valueListenable: EmotionBackmailService.notificationSettings,
     builder: (context, settings, _) {
+      if (!settings.needsPermission) _closeWhenReady();
       final en = EmotionBackmailService.language.value == AppLanguage.english;
       final notificationMissing =
           !settings.notificationsAllowed || !settings.channelAllowed;
       return AlertDialog(
         scrollable: true,
-        title: Text(en ? 'Reminder permissions' : '提醒權限尚未完整開啟'),
+        title: Text(
+          settings.needsPermission
+              ? (en ? 'Reminder permissions' : '提醒權限尚未完整開啟')
+              : (en ? 'Reminder permissions ready' : '提醒權限設定完成'),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

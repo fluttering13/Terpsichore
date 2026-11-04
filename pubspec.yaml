@@ -1,7 +1,7 @@
 name: terpsichore
 description: A dancer-first video learning and comparison workspace.
 publish_to: none
-version: 0.1.0+4
+version: 0.2.1+6
 
 environment:
   sdk: '>=3.12.0 <4.0.0'
@@ -48,6 +48,8 @@ flutter:
     - asset/logo2.png
     - asset/models/movenet-thunder-int8.tflite
     - asset/models/MOVENET_SOURCES.txt
+    - asset/models/htdemucs_6s_fp16weights.onnx
+    - asset/models/HTDEMUCS_SOURCES.txt
 
 flutter_launcher_icons:
   android: true

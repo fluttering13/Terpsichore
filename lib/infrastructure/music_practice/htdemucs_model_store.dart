@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/music_practice/stem_separation.dart';
@@ -7,68 +8,61 @@ import '../../core/music_practice/stem_separation.dart';
 final class HtdemucsModelStore {
   const HtdemucsModelStore();
 
-  static const modelUrl =
-      'https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx';
-  static const _minimumValidBytes = 100 * 1024 * 1024;
-  static const _estimatedBytes = 136 * 1024 * 1024;
+  static const assetPath = 'asset/models/htdemucs_6s_fp16weights.onnx';
+  static const modelBytes = 136428532;
+  static Future<String>? _pending;
 
   Future<String> obtain({
     required void Function(StemSeparationUpdate update) onProgress,
   }) async {
-    final support = await getApplicationSupportDirectory();
-    final directory = Directory('${support.path}/models');
-    await directory.create(recursive: true);
-    final model = File('${directory.path}/htdemucs_6s_fp16weights.onnx');
-    if (await model.exists() && await model.length() >= _minimumValidBytes) {
+    onProgress(
+      const StemSeparationUpdate(
+        stage: StemSeparationStage.preparingModel,
+        progress: 0,
+      ),
+    );
+    final pending = _pending ??= _prepare();
+    try {
+      final path = await pending;
       onProgress(
         const StemSeparationUpdate(
-          stage: StemSeparationStage.downloadingModel,
+          stage: StemSeparationStage.preparingModel,
           progress: 1,
         ),
       );
+      return path;
+    } finally {
+      if (identical(_pending, pending)) _pending = null;
+    }
+  }
+
+  // The hash-versioned cache prevents reuse of an older downloaded model.
+  // The installed app only copies its bundled asset; no network is required.
+  static Future<String> _prepare() async {
+    final support = await getApplicationSupportDirectory();
+    final directory = Directory('${support.path}/models');
+    await directory.create(recursive: true);
+    final model = File('${directory.path}/htdemucs_6s_7ce55792.onnx');
+    if (await model.exists() && await model.length() == modelBytes) {
       return model.path;
     }
 
-    final temporary = File('${model.path}.download');
+    final temporary = File('${model.path}.preparing');
     if (await temporary.exists()) await temporary.delete();
-    final client = HttpClient();
     try {
-      final request = await client.getUrl(Uri.parse(modelUrl));
-      final response = await request.close();
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException('模型下載失敗（HTTP ${response.statusCode}）');
+      final data = await rootBundle.load(assetPath);
+      if (data.lengthInBytes != modelBytes) {
+        throw const FormatException('App 內建的 AI 分離模型不完整，請重新安裝最新版本。');
       }
-      final expected = response.contentLength > 0
-          ? response.contentLength
-          : _estimatedBytes;
-      final sink = temporary.openWrite();
-      var received = 0;
-      try {
-        await for (final chunk in response) {
-          sink.add(chunk);
-          received += chunk.length;
-          onProgress(
-            StemSeparationUpdate(
-              stage: StemSeparationStage.downloadingModel,
-              progress: (received / expected).clamp(0, 1),
-            ),
-          );
-        }
-      } finally {
-        await sink.flush();
-        await sink.close();
-      }
-      if (await temporary.length() < _minimumValidBytes) {
-        throw const FormatException('下載的 AI 分離模型不完整');
-      }
+      await temporary.writeAsBytes(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        flush: true,
+      );
       if (await model.exists()) await model.delete();
       await temporary.rename(model.path);
       return model.path;
-    } catch (_) {
-      if (await temporary.exists()) await temporary.delete();
-      rethrow;
     } finally {
-      client.close(force: true);
+      if (await temporary.exists()) await temporary.delete();
     }
   }
 }

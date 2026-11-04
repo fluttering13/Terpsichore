@@ -2,6 +2,27 @@
 
 This document supersedes earlier ONNX/FP16/retry experiment recommendations.
 
+## Release initialization fix (2026-11-04)
+
+The installed Play build already contained both ML Kit TFLite models. Its
+`PlatformException(POSE_ERROR, ... null object reference)` was reproduced on the
+USB device with a minified test build: `PoseDetection.getClient` failed because
+R8 removed the no-argument constructors of the manifest-discovered component
+registrars. The dependency's consumer rule retained their classes only.
+
+`proguard-rules.pro` now retains `ComponentRegistrar` constructors. The app's
+asset merge tasks also verify both models and the CPU tracking/non-tracking
+graphs, failing the build if any are absent or empty. Deliberately excluding
+TFLite files was verified to fail the asset merge check.
+
+`AccuratePoseDeviceTest` passed on the USB device after the fix: two concurrent
+detectors initialized and inferred in STREAM and SINGLE_IMAGE modes, and the
+local A/B video fixtures both yielded landmarks. Tests use a separate application
+ID with release minification and test-only keep rules for instrumentation/API
+entry points; they do not replace the Play app or its data. Fixture videos remain
+local and the video test is skipped when they are absent. This validates the
+model/initialization path, not the quality of every alignment suggestion.
+
 ## Shipped policy
 
 UI update: the multi-person switch has been removed. Production A/B always

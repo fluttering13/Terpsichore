@@ -17,6 +17,50 @@ import java.util.concurrent.TimeUnit
 
 /** Opt-in network test. Saves a video through MediaStore, verifies it, then deletes it. */
 class PlatformDownloadSmokeTest {
+    /** Run against a minified release on a fresh test installation. No login required. */
+    @Test fun initializesEngineBeforeRejectingInvalidUrl() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        lateinit var engine: FlutterEngine
+        lateinit var plugin: PlatformVideoDownloadPlugin
+        instrumentation.runOnMainSync {
+            engine = FlutterEngine(instrumentation.targetContext)
+            plugin = PlatformVideoDownloadPlugin()
+            engine.plugins.add(plugin)
+        }
+        try {
+            val urls = mutableListOf(
+                "https://example.com/" to "INVALID_URL",
+                "https://example.com/" to "INVALID_URL",
+            )
+            if (InstagramSessionStore(instrumentation.targetContext).read() == null) {
+                urls += "https://www.instagram.com/stories/lilhow_bac/4022393760779404833?utm_source=ig_story_item_share&xtok=MWFjeHpiMWM3b2p5aQ==" to "IG_LOGIN_REQUIRED"
+            }
+            for ((url, expectedError) in urls) {
+                val done = CountDownLatch(1)
+                var error: String? = null
+                instrumentation.runOnMainSync {
+                    plugin.onMethodCall(MethodCall("inspect", mapOf(
+                        "url" to url, "jobId" to UUID.randomUUID().toString()
+                    )), object : MethodChannel.Result {
+                        override fun success(result: Any?) { done.countDown() }
+                        override fun error(code: String, message: String?, details: Any?) {
+                            error = code
+                            done.countDown()
+                        }
+                        override fun notImplemented() { done.countDown() }
+                    })
+                }
+                assertTrue("Engine initialization timed out", done.await(2, TimeUnit.MINUTES))
+                // Validation happens after runtime extraction, so ENGINE_UNAVAILABLE
+                // or process death must not pass this regression check.
+                assertEquals(expectedError, error)
+                instrumentation.waitForIdleSync()
+            }
+        } finally {
+            instrumentation.runOnMainSync { engine.destroy() }
+        }
+    }
+
     @Test fun downloadsSelectedCarouselPagesAndCombines() {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("carouselSmoke") == "true")

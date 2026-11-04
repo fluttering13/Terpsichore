@@ -1,6 +1,6 @@
 # Google Play 內部測試
 
-套件名稱：`com.fluttering13.terpsichore`。本次版本為 `0.1.0+4`（versionCode 4）。
+套件名稱：`com.fluttering13.terpsichore`。本次版本為 `0.2.1+6`（versionCode 6）。本輪修正與驗證見 [0.2.1 release audit](release-0.2.1-audit.md)。
 
 2026-10-31 正式版候選包：修正 3D 人體偵測缺失時的旋轉重試、短暫開頭缺失補正，以及骨架背景遮住重新推論／設定按鈕。upload-key 簽署 AAB 位於本機 `build/releases/Terpsichore-0.1.0+4.aab`（352,534,566 bytes），SHA-256 為 `1ffef21d83d5f61dc247a4d32ac3581c6a48641be78895f68359f8239c51c245`。bundletool validate、JAR 簽章、版本與非 debug manifest、NLF 模型雜湊、shader 打包及 48 個直接封裝 ELF 的 16 KB PT_LOAD 對齊檢查通過；R8 保留 `WorkDatabase_Impl()`。305 項 Flutter 測試、26 項 JVM 測試及 1 項實機恢復測試通過，按鈕顯示另經實機確認。此輪模擬器缺少硬體加速，軟體模式亦未能啟動，因此 **此 release AAB 尚未完成冷啟動測試**，先前實機功能測試使用 debug APK。未上傳 Play Console；上傳前請確認 versionCode 4 尚未使用。報告：`build/releases/release-v4-report.json`。
 
@@ -21,7 +21,7 @@ flutter build appbundle --release --target-platform android-arm64,android-x64 --
 
 輸出：`build/app/outputs/bundle/release/app-release.aab`。
 
-Release 的 `ndk.abiFilters` 限定 arm64-v8a／x86_64，避免相依套件殘留的 32 位元函式庫讓 Play 誤判支援沒有封裝 Flutter 引擎的架構。
+Release 的 `ndk.abiFilters` 支援 armeabi-v7a／arm64-v8a／x86_64。v5 恢復 ARM 32 位元支援；建置使用 `flutter build appbundle --release --no-pub --target-platform android-arm,android-arm64,android-x64`。仍排除 x86，避免相依套件殘留函式庫讓 Play 誤判支援沒有封裝 Flutter release 引擎的架構。上傳前需檢查各 ABI 的 libapp.so、libflutter.so 與原生相依套件完整性；封裝檢查不等同 32 位元實機驗證。
 
 此設定目前沒有真實商品 ID、收款網址；內購顯示尚未開放，Google Play 版外部付款入口隱藏。此包可先測核心功能，不會提供真實付款。設定商品後需另外驗證 Play 內購。
 
@@ -86,7 +86,7 @@ CI 以 runner 的臨時 debug key 簽署經 R8 最佳化的 release，先執行�
 - 從 Play 安裝後啟動、語言切換、授權相機／麥克風／通知。
 - 學習模式：匯入、播放、拖曳、循環、鏡頭預覽與錄影。
 - A+B 分析：不同影片、短片段、對齊、預覽及匯出。
-- 純音樂：模型首次下載、分軌、混音與循環。
+- 純音樂：內建模型首次離線準備、分軌、混音與循環。
 - 影片轉檔、合法且有權下載之平台影片、實際儲存結果。
 - 鎖屏、背景／恢復、低儲存空間、拒絕權限與弱網路。
 - 支持作者：未設定管道不可付款；之後另用 license tester 測商品購買／恢復。

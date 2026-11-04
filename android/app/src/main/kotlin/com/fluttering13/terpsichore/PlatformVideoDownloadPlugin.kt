@@ -100,6 +100,11 @@ class PlatformVideoDownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandl
                     download(call.argument<String>("snapshotId").orEmpty(), call.argument<String>("formatId").orEmpty(), job)
                 }
                 main.post { if (attached) result.success(response) }
+            } catch (error: LinkageError) {
+                // Static initializer / native library failures are Errors, not
+                // Exceptions. Report an unavailable engine instead of killing
+                // the app's worker process (including subsequent retries).
+                main.post { if (attached) result.error("ENGINE_UNAVAILABLE", "ENGINE_UNAVAILABLE", null) }
             } catch (error: Exception) {
                 val code = when {
                     job.timedOut -> "TIMEOUT"

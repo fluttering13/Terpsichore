@@ -1,5 +1,17 @@
 # A+B 3D Pose
 
+## 2026-11-04 正式版初始化修正
+
+USB 手機上的 Play 版顯示 `POSE3D_FAILED` 空值錯誤；與 AI 對齊同源，
+NLF 在建立 ML Kit 人體範圍偵測器時，因 R8 移除元件註冊器建構函式而失敗。
+共用的 `ComponentRegistrar` 保留規則已修正。原安裝包的 NLF 模型大小
+126,298,385 bytes 與 manifest SHA-256 均正確，並非模型未打包。
+
+修正後於獨立、經 R8 最佳化的 release 測試包執行 `Pose3dDeviceTest` 通過：
+A/B 各三個採樣影格，驗證有效的 17 關節座標、有限數值及非退化骨架。
+測試耗時約 16.5 秒，原 Play 安裝與資料未修改。建置新增 NLF 模型完整大小檢查，
+刻意排除 ONNX 時已確認 asset merge 會失敗；缺模型不能產生可交付版本。
+
 首次 checkout 後請執行 `git lfs pull` 取得 NLF ONNX 權重；CI checkout 已啟用 LFS。沒有私人 A/B 測試影片時，兩項依賴影片的 Android 儀器測試會標記略過，JVM 幾何與資源預算測試仍可執行。
 
 Android 本機推論。A+B → AI 設定 → 3D Pose 設定可調整推論 FPS 與內插。預設為 **NLF-L INT8、10 FPS、開啟內插**。MediaPipe Heavy 已移除，舊 Heavy 設定會遷移到 NLF、10 FPS。

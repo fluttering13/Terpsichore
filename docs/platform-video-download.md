@@ -1,5 +1,19 @@
 # 平台影片下載
 
+## 2026-11-04 正式版初始化閃退修正
+
+USB 實機 crash buffer 與相同 R8 mapping 確認：`ExtraFieldUtils` 反射建立
+`AsiExtraField` 時，因無參數建構函式被移除而拋出 `ExceptionInInitializerError`。
+已保留 `ZipExtraField` 實作及其建構函式，並將 worker 的 `LinkageError`
+轉為 `ENGINE_UNAVAILABLE`，避免引擎初始化失敗直接終止 App。
+
+驗證：32 項 Flutter 測試、26 項 JVM 測試通過。USB 手機上的獨立 release
+測試包通過 `PlatformDownloadSmokeTest#initializesEngineBeforeRejectingInvalidUrl`：
+首次初始化、重試及指定 IG 限動連結的未登入回應均正常。測試包保留 R8，僅額外
+保留 instrumentation 使用的 Kotlin／Flutter／tracing 介面；移除非下載用途模型並
+只封裝 arm64，以降低安裝空間。測試後已移除副本，未修改原 Play 安裝及登入資料。
+這項驗證不代表已完成登入後的限動下載；Play 版仍需發布更新才能套用修正。
+
 首頁第五個功能及底部「平台下載」頁提供：貼上／解析連結、存取錯誤提示、選擇來源畫質、下載／合併影音、取消與本機儲存結果。中英文介面都支援。
 
 ## 行為

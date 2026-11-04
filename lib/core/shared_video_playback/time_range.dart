@@ -8,6 +8,15 @@ final class TimeRange {
 
   Duration get duration => end - start;
 
+  /// Preview the boundary that actually moved; repeated drag updates do not
+  /// request another frame. In particular, a stationary end is not a start edit.
+  Duration? changedBoundaryFrom(TimeRange previous) {
+    final startDelta = (start - previous.start).abs();
+    final endDelta = (end - previous.end).abs();
+    if (startDelta == Duration.zero && endDelta == Duration.zero) return null;
+    return startDelta >= endDelta ? start : end;
+  }
+
   Duration clamp(Duration position) {
     if (position < start) return start;
     if (position > end) return end;

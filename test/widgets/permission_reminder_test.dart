@@ -79,7 +79,43 @@ void main() {
         const NotificationSettings();
     await tester.pumpAndSettle();
     expect(find.text('前往通知設定'), findsNothing);
-    expect(find.text('完成'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('提醒權限尚未完整開啟'), findsNothing);
+  });
+  testWidgets('returning from Settings refreshes all permission states', (
+    tester,
+  ) async {
+    var granted = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method != 'getNotificationSettings') return null;
+          return <String, Object>{
+            'enabled': true,
+            'notificationsAllowed': granted,
+            'channelAllowed': granted,
+            'exactAlarmAllowed': granted,
+          };
+        });
+    EmotionBackmailService.notificationSettings.value =
+        const NotificationSettings(
+          notificationsAllowed: false,
+          channelAllowed: false,
+          exactAlarmAllowed: false,
+        );
+    await mount(tester);
+    await tester.tap(find.text('前往通知設定'));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    granted = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('提醒權限尚未完整開啟'), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('前往通知設定'), findsNothing);
+    expect(find.text('前往鬧鐘與提醒設定'), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
   });
   testWidgets('settings failure is recoverable', (tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

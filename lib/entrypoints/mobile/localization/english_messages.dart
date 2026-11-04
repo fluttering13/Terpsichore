@@ -251,8 +251,8 @@ const englishMessages = <String, String>{
   "選擇練習聲部": "Choose practice stems",
   "原聲": "Original audio",
   "分離六軌": "Separate six stems",
-  "首次使用會下載約 136 MB 模型；處理完全在本機進行。":
-      "The first use downloads a model of about 136 MB. All processing happens on your device.",
+  "AI 模型已內建，無需另外下載；處理完全在本機進行。":
+      "AI models are included. No additional download is needed; all processing happens on your device.",
   "六軌分離完成，可多選混音": "Six stems ready. Select multiple stems to mix.",
   "進入循環練習": "Start loop practice",
   "返回聲部選擇": "Back to stem selection",
@@ -267,7 +267,7 @@ const englishMessages = <String, String>{
       "Supports video and MP3, WAV, M4A, AAC, FLAC, OGG",
   "匯入影片或聲音檔": "Import video or audio",
   "正在準備 44.1 kHz 音訊": "Preparing 44.1 kHz audio",
-  "正在下載 AI 六軌分離模型": "Downloading the AI stem separation model",
+  "正在準備內建 AI 六軌分離模型": "Preparing the bundled AI stem separation model",
   "正在本機分離六軌": "Separating six stems on your device",
   "鼓組": "Drums",
   "貝斯": "Bass",

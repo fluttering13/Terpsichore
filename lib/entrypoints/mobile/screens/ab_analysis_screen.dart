@@ -1092,8 +1092,10 @@ final class _AbAnalysisScreenState extends State<AbAnalysisScreen> {
     final old = track.trim;
     final start = Duration(milliseconds: values.start.round());
     final end = Duration(milliseconds: values.end.round());
-    final startMoved = (start - old.start).abs() >= (end - old.end).abs();
-    track.trim = TimeRange(start: start, end: end);
+    final next = TimeRange(start: start, end: end);
+    final previewPosition = next.changedBoundaryFrom(old);
+    if (previewPosition == null) return;
+    track.trim = next;
     _alignmentLabel = null;
     _beforeAiTrack = null;
     if (mounted) {
@@ -1102,7 +1104,7 @@ final class _AbAnalysisScreenState extends State<AbAnalysisScreen> {
         _commonPlaying = false;
       });
     }
-    await track.seeker.seekWhileDragging(startMoved ? start : end);
+    await track.seeker.seekWhileDragging(previewPosition);
   }
 
   Future<void> _changeRate(bool isA, PlaybackRate rate) async {

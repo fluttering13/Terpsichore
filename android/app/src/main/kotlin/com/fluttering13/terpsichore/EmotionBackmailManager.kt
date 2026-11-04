@@ -477,7 +477,7 @@ object EmotionBackmailManager {
             launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val largeIcon = BitmapFactory.decodeResource(context.resources, drawableForAlias(message.icon))
+        val largeIcon = decodeNotificationIcon(context, drawableForAlias(message.icon))
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             android.app.Notification.Builder(context, CHANNEL_ID)
         } else {
@@ -498,6 +498,34 @@ object EmotionBackmailManager {
         }
         manager.notify(notificationId, notification)
         return true
+    }
+
+    /** Decode only enough pixels for the system notification's icon slot. */
+    private fun decodeNotificationIcon(context: Context, resourceId: Int): android.graphics.Bitmap? {
+        val resources = context.resources
+        val width = resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width).coerceAtLeast(1)
+        val height = resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_height).coerceAtLeast(1)
+        val options = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+            // Work in physical pixels; do not upscale a small source by density.
+            inScaled = false
+        }
+        BitmapFactory.decodeResource(resources, resourceId, options)
+        var sample = 1
+        while (options.outWidth / (sample * 2) >= width &&
+            options.outHeight / (sample * 2) >= height) {
+            sample *= 2
+        }
+        options.inSampleSize = sample
+        options.inJustDecodeBounds = false
+        val decoded = BitmapFactory.decodeResource(resources, resourceId, options) ?: return null
+        val ratio = minOf(1.0, width.toDouble() / decoded.width, height.toDouble() / decoded.height)
+        if (ratio >= 1.0) return decoded
+        val scaled = android.graphics.Bitmap.createScaledBitmap(decoded,
+            (decoded.width * ratio).toInt().coerceAtLeast(1),
+            (decoded.height * ratio).toInt().coerceAtLeast(1), true)
+        if (scaled !== decoded) decoded.recycle()
+        return scaled
     }
 
     private fun scheduleNextInactivityCheck(context: Context, triggerAtMillis: Long) {
@@ -573,6 +601,9 @@ object EmotionBackmailManager {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val packageManager = context.packageManager
         val packageName = context.packageName
+        // Manifest component names use the code namespace even when a test or
+        // product variant has an applicationId suffix.
+        val componentPackage = MainActivity::class.java.name.substringBeforeLast('.')
         val defaultAlias = launcherAlias(context)
         val allowedAliases = emotionAliases + defaultAlias
         val desiredAlias = requestedAlias.takeIf { it in allowedAliases } ?: defaultAlias
@@ -580,7 +611,7 @@ object EmotionBackmailManager {
 
         val alreadyNormalized = allAliases.all { alias ->
             val state = packageManager.getComponentEnabledSetting(
-                ComponentName(packageName, "$packageName.$alias"),
+                ComponentName(packageName, "$componentPackage.$alias"),
             )
             val enabled = when (state) {
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
@@ -597,7 +628,7 @@ object EmotionBackmailManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val settings = allAliases.map { alias ->
                 PackageManager.ComponentEnabledSetting(
-                    ComponentName(packageName, "$packageName.$alias"),
+                    ComponentName(packageName, "$componentPackage.$alias"),
                     if (alias == desiredAlias) {
                         PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                     } else {
@@ -613,13 +644,13 @@ object EmotionBackmailManager {
             // disable old entries first so two launcher icons never overlap.
             allAliases.filterNot { it == desiredAlias }.forEach { alias ->
                 packageManager.setComponentEnabledSetting(
-                    ComponentName(packageName, "$packageName.$alias"),
+                    ComponentName(packageName, "$componentPackage.$alias"),
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     PackageManager.DONT_KILL_APP,
                 )
             }
             packageManager.setComponentEnabledSetting(
-                ComponentName(packageName, "$packageName.$desiredAlias"),
+                ComponentName(packageName, "$componentPackage.$desiredAlias"),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP,
             )

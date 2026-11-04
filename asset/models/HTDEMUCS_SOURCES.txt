@@ -1,0 +1,9 @@
+HTDemucs six-stem ONNX, FP16 weights, FP32 input/output
+Source: https://huggingface.co/StemSplitio/htdemucs-6s-onnx
+Revision: 49df9b6989cf2150840ea65b0bef77a2e471b678
+File: htdemucs_6s_fp16weights.onnx
+Bytes: 136428532
+SHA256: 7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869
+License: MIT (StemSplit conversion; Meta HT-Demucs). Notices are included in
+lib/entrypoints/mobile/model_licenses.dart and displayed in the app licenses.
+Bundled at build time; no model download is performed by the installed app.

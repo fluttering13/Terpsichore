@@ -31,8 +31,8 @@ const englishErrors = <String, String>{
   "影片輸出失敗，FFmpeg 回傳代碼：{0}": "Video export failed; FFmpeg returned code {0}",
   "影片輸出失敗：{0}": "Video export failed: {0}",
   "未知錯誤": "Unknown error",
-  "模型下載失敗（HTTP {0}）": "Model download failed (HTTP {0})",
-  "下載的 AI 分離模型不完整": "The downloaded AI stem separation model is incomplete",
+  "App 內建的 AI 分離模型不完整，請重新安裝最新版本。":
+      "The bundled AI separation model is incomplete. Reinstall the latest app version.",
   "請選擇有效的分析片段與 1–30 FPS 採樣率":
       "Select a valid analysis range and a sampling rate from 1 to 30 FPS",
   "影片影格資料不完整": "Video frame data is incomplete",

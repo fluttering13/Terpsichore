@@ -289,6 +289,10 @@ final class DownloadException implements Exception {
       english
           ? 'Another task is running. Wait or cancel it first.'
           : '另一項工作正在進行，請等候完成或先取消。',
+    'ENGINE_UNAVAILABLE' =>
+      english
+          ? 'Unable to start the video download service. Restart the app or update to the latest version and try again.'
+          : '無法啟動影片下載服務，請重新開啟 App 或更新至最新版本後再試。',
     _ =>
       english
           ? 'Unable to read or download this video. It may require access permission, or the platform changed its video format. Check the original link and try again later.'
