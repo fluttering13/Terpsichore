@@ -153,7 +153,7 @@ final class _HomeShellState extends State<_HomeShell>
             body: IndexedStack(
               index: _index,
               children: [
-                HomeScreen(onOpenFeature: _openFeature),
+                HomeScreen(onOpenFeature: _openFeature, active: _index == 0),
                 LearningModeScreen(
                   controlsVisible: _learningControls.visible,
                   controlsHideAfterSeconds: _learningControls.hideAfterSeconds,

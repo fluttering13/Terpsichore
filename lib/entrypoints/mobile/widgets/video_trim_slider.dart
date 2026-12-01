@@ -11,6 +11,7 @@ class VideoTrimSlider extends StatelessWidget {
     required this.mediaDuration,
     required this.onChanged,
     required this.onChangeEnd,
+    this.minimumDuration = const Duration(milliseconds: 100),
     super.key,
   });
 
@@ -18,13 +19,17 @@ class VideoTrimSlider extends StatelessWidget {
   final Duration mediaDuration;
   final ValueChanged<RangeValues> onChanged;
   final ValueChanged<RangeValues> onChangeEnd;
+  final Duration minimumDuration;
 
   @override
   Widget build(BuildContext context) {
     final durationMs = mediaDuration.inMilliseconds;
     final available = durationMs > 0;
     final max = available ? durationMs.toDouble() : 1.0;
-    final minimumSpan = max < 100.0 ? max : 100.0;
+    final minimumSpan = minimumDuration.inMilliseconds.toDouble().clamp(
+      1.0,
+      max,
+    );
     var end = available
         ? trim.end.inMilliseconds.toDouble().clamp(0.0, max)
         : 0.0;

@@ -52,6 +52,12 @@ jobs:
       - name: Run tests
         run: flutter test --no-pub
 
+      - name: Verify dancer note segment scrubbing
+        run: >-
+          flutter test --no-pub
+          test/widgets/dance_note_segment_scrubber_test.dart
+          test/widgets/dance_notes_localization_test.dart
+
       - name: Build Android debug APK
         run: flutter build apk --debug --no-pub
 

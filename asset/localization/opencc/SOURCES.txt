@@ -1,0 +1,2 @@
+OpenCC v1.1.9 dictionaries, published under Apache-2.0.
+https://github.com/BYVoid/OpenCC/tree/ver.1.1.9/data/dictionary

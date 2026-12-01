@@ -4,16 +4,30 @@ import 'package:terpsichore/entrypoints/mobile/terpsichore_app.dart';
 import 'package:terpsichore/infrastructure/engagement/emotion_backmail_service.dart';
 
 void main() {
-  testWidgets('shows all six dancer workflows', (tester) async {
+  testWidgets('groups home features and opens practice and tool workflows', (
+    tester,
+  ) async {
     await tester.pumpWidget(const TerpsichoreApp());
 
-    expect(find.text('選擇練習方式'), findsOneWidget);
-    expect(find.text('學習模式'), findsOneWidget);
-    expect(find.text('A+B 分析'), findsOneWidget);
-    expect(find.text('純音樂練習'), findsOneWidget);
-    expect(find.text('影片轉檔'), findsOneWidget);
-    expect(find.text('平台影片下載'), findsOneWidget);
-    expect(find.text('影片剪輯'), findsOneWidget);
+    var previousTop = double.negativeInfinity;
+    for (final label in [
+      '紀錄筆記',
+      '舞者筆記',
+      '練習方式',
+      '影片學習',
+      'A+B分析',
+      '純音樂練習',
+      '小工具',
+      '影片剪輯',
+      '影片轉檔',
+      '平台影片下載',
+    ]) {
+      final item = find.text(label);
+      expect(item, findsOneWidget);
+      final top = tester.getTopLeft(item).dy;
+      expect(top, greaterThan(previousTop), reason: 'Position of $label');
+      previousTop = top;
+    }
 
     await tester.ensureVisible(find.text('開始舞蹈練習'));
     await tester.tap(find.text('開始舞蹈練習'));
@@ -173,7 +187,7 @@ void main() {
     await tester.tap(find.text('首頁'));
     await tester.pumpAndSettle();
 
-    expect(find.text('今天想從哪裡開始？'), findsOneWidget);
+    expect(find.text('練習方式'), findsOneWidget);
   });
 
   testWidgets('shows the consecutive login streak on the home screen', (
@@ -214,6 +228,8 @@ void main() {
 
     expect(find.text('Current login streak: 2 days'), findsOneWidget);
     expect(find.text('Best login streak: 8 days'), findsOneWidget);
-    expect(find.text('Choose a practice mode'), findsOneWidget);
+    expect(find.text('Notes'), findsNWidgets(2));
+    expect(find.text('Practice modes'), findsOneWidget);
+    expect(find.text('Tools'), findsOneWidget);
   });
 }

@@ -129,6 +129,17 @@ flutter build apk --debug
 
 輸出位置：`build/app/outputs/flutter-apk/app-debug.apk`
 
+## 舞者筆記
+
+舞者筆記可用來整理排舞與舞蹈練習重點。每則筆記可加入標籤、一般筆記條目及多支影片；條目可設定標題、語音輸入，也能長按拖曳重新排序或移到影片群組。影片條目可標記起點與終點、播放指定片段，並設定封面。編輯中的草稿會自動保留，意外離開後可以繼續編輯；筆記也支援 ZIP 匯出與匯入備份。
+
+語音輸入使用隨 App 套件提供的 Sherpa-ONNX 模型，不需另外下載。中文介面使用中英混合辨識模型，英文介面使用英文模型；中文辨識文字會轉為繁體中文。錄音時會顯示即時波形，方便確認麥克風正在收音。
+
+### Dance notes
+
+Use Dance notes to organize choreography and practice details. A note can include tags, general entries, and multiple videos. Give each entry a title, dictate its text, and long press to reorder it or move it into a video group. Video entries can mark a start and end time, play the selected segment, and use a chosen frame as the cover. Drafts are saved automatically so you can continue after leaving unexpectedly. Export or import notes with a ZIP backup.
+
+Dictation uses Sherpa-ONNX models bundled with the app, so no model download is needed. The Chinese interface selects a Chinese and English mixed model, while the English interface selects an English-only model. Chinese recognition is converted to Traditional Chinese. A live waveform shows microphone input while recording.
 ## 權限
 
 Android 需要相機、麥克風及網路權限；iOS 需要相機、麥克風及照片圖庫用途說明。檔案選擇透過系統選擇器進行，不要求廣泛的儲存空間權限。詳細設定請見 [`docs/platform-setup.md`](docs/platform-setup.md)。

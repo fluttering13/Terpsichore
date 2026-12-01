@@ -1,4 +1,7 @@
 import '../../../core/engagement/easter_egg_catalog.dart';
+import '../../../core/saved_projects/saved_project.dart';
+import '../../../infrastructure/saved_projects/local_dance_note_store.dart';
+import '../../../infrastructure/saved_projects/local_saved_project_store.dart';
 import '../localization/app_text.dart';
 import 'package:terpsichore/infrastructure/engagement/easter_egg_service.dart';
 import 'package:flutter/material.dart';
@@ -6,13 +9,57 @@ import 'package:flutter/services.dart';
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:terpsichore/infrastructure/engagement/emotion_backmail_service.dart';
 import 'notification_settings_screen.dart';
+import 'dance_notes_screen.dart';
 import 'support_author_screen.dart';
 import '../widgets/privacy_policy_tile.dart';
 
-final class HomeScreen extends StatelessWidget {
-  const HomeScreen({required this.onOpenFeature, super.key});
+final class HomeScreen extends StatefulWidget {
+  const HomeScreen({
+    required this.onOpenFeature,
+    this.active = true,
+    super.key,
+  });
 
   final ValueChanged<int> onOpenFeature;
+  final bool active;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+final class _HomeScreenState extends State<HomeScreen> {
+  late Future<int> _noteCount = _countNotes();
+  late Future<int> _practiceCount = _countPracticeProjects();
+
+  Future<int> _countNotes() async =>
+      (await const LocalDanceNoteStore().load()).length;
+
+  Future<int> _countPracticeProjects() async {
+    final projects = await LocalSavedProjectStore.instance.list();
+    return projects
+        .where(
+          (project) =>
+              project.mode == SavedProjectMode.learning ||
+              project.mode == SavedProjectMode.musicPractice,
+        )
+        .length;
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) {
+      _noteCount = _countNotes();
+      _practiceCount = _countPracticeProjects();
+    }
+  }
+
+  Future<void> _openNotes() async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const DanceNotesScreen()));
+    if (mounted) setState(() => _noteCount = _countNotes());
+  }
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
@@ -22,7 +69,12 @@ final class HomeScreen extends StatelessWidget {
         builder: (context, constraints) {
           final landscape = constraints.maxWidth > constraints.maxHeight;
           final cover = _BrandCover(compact: landscape);
-          final features = _FeatureMenu(onOpenFeature: onOpenFeature);
+          final features = _FeatureMenu(
+            onOpenFeature: widget.onOpenFeature,
+            onOpenNotes: _openNotes,
+            noteCount: _noteCount,
+            practiceCount: _practiceCount,
+          );
           return DecoratedBox(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -177,46 +229,73 @@ final class _BrandCover extends StatelessWidget {
 }
 
 final class _FeatureMenu extends StatelessWidget {
-  const _FeatureMenu({required this.onOpenFeature});
+  const _FeatureMenu({
+    required this.onOpenFeature,
+    required this.onOpenNotes,
+    required this.noteCount,
+    required this.practiceCount,
+  });
 
   final ValueChanged<int> onOpenFeature;
+  final VoidCallback onOpenNotes;
+  final Future<int> noteCount;
+  final Future<int> practiceCount;
 
   @override
   Widget build(BuildContext context) {
     final english =
         EmotionBackmailService.language.value == AppLanguage.english;
+    final sectionTitleStyle = Theme.of(context).textTheme.headlineSmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _LoginStreakCard(),
-        const SizedBox(height: 14),
-        Text(
-          english ? 'Choose a practice mode' : '選擇練習方式',
-          style: Theme.of(context).textTheme.headlineSmall,
+        const SizedBox(height: 24),
+        Text(english ? 'Overview' : '總覽', style: sectionTitleStyle),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _OverviewCount(
+                label: english ? 'Notes' : '筆記',
+                count: noteCount,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Tooltip(
+                message: english
+                    ? 'Saved video learning and music practice projects'
+                    : '已儲存的影片學習與純音樂練習專案',
+                child: _OverviewCount(
+                  label: english ? 'Practice records' : '練習記錄',
+                  count: practiceCount,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 5),
-        Text(
-          english ? 'Where would you like to begin today?' : '今天想從哪裡開始？',
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 24),
+        Text(english ? 'Notes' : '紀錄筆記', style: sectionTitleStyle),
+        const SizedBox(height: 10),
         _FeatureCard(
-          icon: Icons.movie_edit,
-          accent: const Color(0xffffba75),
-          title: english ? 'Video editor' : '影片剪輯',
+          icon: Icons.edit_note,
+          accent: const Color(0xffe2c18a),
+          title: english ? 'Dance notes' : '舞者筆記',
           description: english
-              ? 'Trim video, mix audio tracks and align a soundtrack to dance footage'
-              : '影片裁切、多音軌混音，將原聲帶對齊舞蹈影片',
-          actionLabel: english ? 'Start editing' : '開始剪輯影片',
-          onTap: () => onOpenFeature(6),
+              ? 'Keep practice notes alongside local videos'
+              : '搭配本機影片記錄練舞重點',
+          actionLabel: english ? 'Open notes' : '開啟筆記',
+          onTap: onOpenNotes,
         ),
+        const SizedBox(height: 24),
+        Text(english ? 'Practice modes' : '練習方式', style: sectionTitleStyle),
         const SizedBox(height: 10),
         _FeatureCard(
           icon: Icons.school_outlined,
           accent: const Color(0xffc69cff),
-          title: english ? 'Learning mode' : '學習模式',
+          title: english ? 'Video learning' : '影片學習',
           description: english
               ? 'Video, selfie camera, eight-count alignment, loops and recording'
               : '影片、自拍鏡頭、八拍校正、片段循環與錄影',
@@ -227,7 +306,7 @@ final class _FeatureMenu extends StatelessWidget {
         _FeatureCard(
           icon: Icons.compare_outlined,
           accent: const Color(0xff77c8ff),
-          title: english ? 'A+B analysis' : 'A+B 分析',
+          title: english ? 'A+B analysis' : 'A+B分析',
           description: english
               ? 'Compare two videos side by side and align speed and timing'
               : '並排比較兩支影片，校準速度、時間軸與輸出',
@@ -244,6 +323,19 @@ final class _FeatureMenu extends StatelessWidget {
               : '原聲或 AI 六軌分離，自選聲部循環練習',
           actionLabel: english ? 'Choose practice music' : '選擇練習音樂',
           onTap: () => onOpenFeature(3),
+        ),
+        const SizedBox(height: 24),
+        Text(english ? 'Tools' : '小工具', style: sectionTitleStyle),
+        const SizedBox(height: 10),
+        _FeatureCard(
+          icon: Icons.movie_edit,
+          accent: const Color(0xffffba75),
+          title: english ? 'Video editor' : '影片剪輯',
+          description: english
+              ? 'Trim video, mix audio tracks and align a soundtrack to dance footage'
+              : '影片裁切、多音軌混音，將原聲帶對齊舞蹈影片',
+          actionLabel: english ? 'Start editing' : '開始剪輯影片',
+          onTap: () => onOpenFeature(6),
         ),
         const SizedBox(height: 10),
         _FeatureCard(
@@ -267,7 +359,7 @@ final class _FeatureMenu extends StatelessWidget {
           actionLabel: english ? 'Paste a video link' : '貼上影片連結',
           onTap: () => onOpenFeature(5),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 24),
         Card(
           child: ListTile(
             leading: const Icon(Icons.favorite_outline),
@@ -306,6 +398,34 @@ final class _FeatureMenu extends StatelessWidget {
       ],
     );
   }
+}
+
+final class _OverviewCount extends StatelessWidget {
+  const _OverviewCount({required this.label, required this.count});
+
+  final String label;
+  final Future<int> count;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 4),
+          FutureBuilder<int>(
+            future: count,
+            builder: (context, snapshot) => Text(
+              snapshot.hasError ? '—' : snapshot.data?.toString() ?? '…',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 final class _LoginStreakCard extends StatelessWidget {

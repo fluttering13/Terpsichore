@@ -1,0 +1,9 @@
+Sherpa-ONNX Zipformer models, published under Apache-2.0.
+
+zh-en
+https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/tree/98590b7ed6443e77b714204da2757d75e1a642f4
+
+en
+https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/tree/d42f2d9f7ca24806fb667456a18a9f1b60f70d16
+
+Apache-2.0 license text is included in asset/localization/opencc/LICENSE.txt.

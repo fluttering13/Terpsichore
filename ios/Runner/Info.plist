@@ -29,7 +29,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Terpsichore 需要使用前鏡頭，讓你在練舞時對照自己的動作並錄影。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Terpsichore 需要使用麥克風，為練習錄影收錄聲音。</string>
+	<string>Terpsichore 需要使用麥克風，為練習錄影收錄聲音，並將筆記語音轉為文字。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Terpsichore 需要讀取影片，供 Learning Mode 與 A+B Analysis 使用。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

@@ -76,7 +76,7 @@ object EmotionBackmailManager {
     )
 
     private val onlineMessages = listOf(
-        EmotionMessage("DelightfulIcon", "今日的舞步", "不錯。看來你的雙腿終於開始理解本女神的教導了。"),
+        EmotionMessage("DelightfulIcon", "今日的舞步", "歡迎來到本女神的舞室。準備好了，就從你喜歡的一支舞開始吧。"),
         EmotionMessage("HappyIcon", "今日的舞步", "今日表現尚可。距離讓本女神驕傲……還差得遠呢。"),
         EmotionMessage("BeginIcon", "今日的舞步", "進步了。別高興得太早，Olympus 的門檻可沒那麼低。"),
         EmotionMessage("Side1Icon", "今日的舞步", "若命運真的為你留下了一支舞，那麼至少，請把它跳完。"),
@@ -99,7 +99,7 @@ object EmotionBackmailManager {
     )
 
     private val onlineMessagesEn = listOf(
-        EmotionMessage("DelightfulIcon", "Today's dance", "Not bad. It seems your legs are finally beginning to understand this goddess's teaching."),
+        EmotionMessage("DelightfulIcon", "Today's dance", "Welcome to this goddess's dance studio. When you're ready, start with a dance you love."),
         EmotionMessage("HappyIcon", "Today's dance", "An acceptable performance today. You are still a long way from making this goddess proud."),
         EmotionMessage("BeginIcon", "Today's dance", "You have improved. Do not celebrate too soon; the threshold of Olympus is not so low."),
         EmotionMessage("Side1Icon", "Today's dance", "If fate has truly left a dance for you, then at least dance it to the end."),
@@ -211,7 +211,8 @@ object EmotionBackmailManager {
 
         val english = prefs.getString(KEY_LANGUAGE, "zh-TW") == "en"
         val onlineMessage = onlineMessageFor(onlineStreak, today, english)
-        var currentMessage = prefs.getString(KEY_CURRENT_MESSAGE, null) ?: onlineMessage.body
+        var currentMessage = replaceLegacyDayOneBody(prefs.getString(KEY_CURRENT_MESSAGE, null))
+            ?: onlineMessage.body
         if (firstOpenToday) {
             if (offlineDaysBeforeReturn > 0) {
                 val welcomeMessage = EmotionMessage(
@@ -350,7 +351,7 @@ object EmotionBackmailManager {
             "hour" to prefs.getInt(KEY_REMINDER_HOUR, DEFAULT_REMINDER_HOUR),
             "minute" to prefs.getInt(KEY_REMINDER_MINUTE, DEFAULT_REMINDER_MINUTE),
             "language" to prefs.getString(KEY_LANGUAGE, "zh-TW").orEmpty(),
-            "message" to prefs.getString(KEY_CURRENT_MESSAGE, "").orEmpty(),
+            "message" to replaceLegacyDayOneBody(prefs.getString(KEY_CURRENT_MESSAGE, null)).orEmpty(),
             "exactAlarmAllowed" to (
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                     alarmManager.canScheduleExactAlarms()
@@ -399,7 +400,7 @@ object EmotionBackmailManager {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!notificationsEnabled(prefs)) return
         val title = prefs.getString(KEY_PENDING_TITLE, null) ?: return
-        val body = prefs.getString(KEY_PENDING_BODY, null) ?: return
+        val body = replaceLegacyDayOneBody(prefs.getString(KEY_PENDING_BODY, null)) ?: return
         val icon = prefs.getString(KEY_PENDING_ICON, null) ?: "DelightfulIcon"
         if (postNotification(context, EmotionMessage(icon, title, body))) {
             prefs.edit()
@@ -408,6 +409,13 @@ object EmotionBackmailManager {
                 .remove(KEY_PENDING_ICON)
                 .apply()
         }
+    }
+
+    private fun replaceLegacyDayOneBody(body: String?): String? = when (body) {
+        "不錯。看來你的雙腿終於開始理解本女神的教導了。" -> onlineMessages.first().body
+        "Not bad. It seems your legs are finally beginning to understand this goddess's teaching." ->
+            onlineMessagesEn.first().body
+        else -> body
     }
 
     private fun onlineMessageFor(streak: Int, daySeed: Long, english: Boolean): EmotionMessage {
