@@ -1,6 +1,6 @@
 # Google Play 內部測試
 
-套件名稱：`com.fluttering13.terpsichore`。本次版本為 `0.2.1+6`（versionCode 6）。本輪修正與驗證見 [0.2.1 release audit](release-0.2.1-audit.md)。
+套件名稱：`com.fluttering13.terpsichore`。本次候選版本為 `0.3.0+7`（versionCode 7）。本輪修正與驗證見 [0.2.1 release audit](release-0.2.1-audit.md)。`r`n2026-12-01 `0.3.0+7` release candidate: `build/app/outputs/bundle/release/app-release.aab` (852,584,582 bytes), SHA-256 `00f910d0b104ea1f0c38017b802162b30e543878fe1dd8a22a88af194b9133f2`. Bundletool validation and JAR signature verification passed; package `com.fluttering13.terpsichore`, target API 36. Not yet uploaded to Play Console.
 
 2026-10-31 正式版候選包：修正 3D 人體偵測缺失時的旋轉重試、短暫開頭缺失補正，以及骨架背景遮住重新推論／設定按鈕。upload-key 簽署 AAB 位於本機 `build/releases/Terpsichore-0.1.0+4.aab`（352,534,566 bytes），SHA-256 為 `1ffef21d83d5f61dc247a4d32ac3581c6a48641be78895f68359f8239c51c245`。bundletool validate、JAR 簽章、版本與非 debug manifest、NLF 模型雜湊、shader 打包及 48 個直接封裝 ELF 的 16 KB PT_LOAD 對齊檢查通過；R8 保留 `WorkDatabase_Impl()`。305 項 Flutter 測試、26 項 JVM 測試及 1 項實機恢復測試通過，按鈕顯示另經實機確認。此輪模擬器缺少硬體加速，軟體模式亦未能啟動，因此 **此 release AAB 尚未完成冷啟動測試**，先前實機功能測試使用 debug APK。未上傳 Play Console；上傳前請確認 versionCode 4 尚未使用。報告：`build/releases/release-v4-report.json`。
 
