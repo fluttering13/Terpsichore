@@ -63,7 +63,11 @@ object PlatformDownloadPolicy {
         return when {
             listOf("challenge_required", "checkpoint_required", "two-factor", "confirm your identity").any(text::contains) -> "IG_CHALLENGE_REQUIRED"
             listOf("login_required", "session expired", "not logged in").any(text::contains) -> "IG_LOGIN_EXPIRED"
-            story && listOf("story has expired", "story is unavailable", "404", "not found").any(text::contains) -> "IG_STORY_UNAVAILABLE"
+            story && listOf("story has expired", "story is unavailable").any(text::contains) -> "IG_STORY_UNAVAILABLE"
+            // Instagram's story API can return 404/empty data even while the
+            // story page still embeds its media. This is an extraction failure,
+            // not reliable evidence that the story has expired.
+            story && listOf("404", "not found").any(text::contains) -> "IG_STORY_EXTRACTION_FAILED"
             errorCode(message) == "ACCESS_RESTRICTED" -> if (authenticated) "IG_ACCESS_DENIED" else "IG_LOGIN_REQUIRED"
             else -> errorCode(message)
         }

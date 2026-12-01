@@ -236,6 +236,10 @@ final class DownloadException implements Exception {
       english
           ? 'This story may have expired, been removed, or be hidden from this account. Check the original link in Instagram.'
           : '此限動可能已過期、被刪除，或未對此帳號開放。請在 IG 確認原始連結。',
+    'IG_STORY_EXTRACTION_FAILED' =>
+      english
+          ? 'Instagram did not return the story data. This does not confirm that the story has expired. Try again later or check access in Instagram.'
+          : 'Instagram 沒有回傳限動資料，這不代表限動已過期。請稍後再試，或在 IG 確認帳號可觀看。',
     'IG_LOGIN_UNAVAILABLE' =>
       english
           ? 'Unable to open Instagram sign-in. Try importing your session instead.'

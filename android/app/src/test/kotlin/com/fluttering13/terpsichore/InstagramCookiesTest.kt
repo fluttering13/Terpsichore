@@ -38,7 +38,8 @@ class InstagramCookiesTest {
         assertEquals("IG_ACCESS_DENIED", PlatformDownloadPolicy.instagramError("You need to log in to access this content", true, true))
         assertEquals("IG_LOGIN_EXPIRED", PlatformDownloadPolicy.instagramError("login_required", true, true))
         assertEquals("IG_CHALLENGE_REQUIRED", PlatformDownloadPolicy.instagramError("checkpoint_required", true, true))
-        assertEquals("IG_STORY_UNAVAILABLE", PlatformDownloadPolicy.instagramError("HTTP 404 not found", true, true))
+        assertEquals("IG_STORY_EXTRACTION_FAILED", PlatformDownloadPolicy.instagramError("HTTP 404 not found", true, true))
+        assertEquals("IG_STORY_UNAVAILABLE", PlatformDownloadPolicy.instagramError("story has expired", true, true))
         assertEquals("RATE_LIMITED", PlatformDownloadPolicy.instagramError("HTTP 429", true, true))
         for (invalid in listOf("https://www.instagram.com/stories/dancer/", "https://www.instagram.com/stories/highlights/1234/")) {
             try { PlatformDownloadPolicy.validateUrl(invalid); fail("Collection accepted") }

@@ -12,6 +12,7 @@ ASSETS = ROOT / 'android/app/src/main/assets/platform_downloader'
 sys.path.insert(0, str(ASSETS / 'yt-dlp'))
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import ExtractorError
+from yt_dlp.extractor.instagram import InstagramStoryIE
 
 spec = importlib.util.spec_from_file_location(
     'threads_under_test', ASSETS / 'plugins/threads/yt_dlp_plugins/extractor/threads.py')
@@ -55,6 +56,42 @@ class ThreadsTargetTest(unittest.TestCase):
         extractor = self.extractor([self.post('recommendation'), self.post('target')],
                                    'https://www.threads.com/@dancer/post/target')
         self.assertEqual(extractor._real_extract('https://www.threads.com/share/abc')['id'], 'target')
+
+
+class InstagramStoryFallbackTest(unittest.TestCase):
+    def test_uses_embedded_story_media_when_legacy_endpoint_has_no_data(self):
+        story_id = '4042631390872510289'
+        user_id = '123456789'
+        story = {
+            'pk': story_id,
+            'media_type': 2,
+            'video_versions': [{
+                'type': 101,
+                'url': 'https://cdn.example/story.mp4',
+                'width': 720,
+                'height': 1280,
+            }],
+            'image_versions2': {'candidates': []},
+        }
+        webpage = json.dumps({
+            'user': {'pk': user_id, 'id': user_id},
+            'xdt_api__v1__feed__reels_media': {
+                'reels_media': [{
+                    'id': user_id,
+                    'user': {'full_name': 'Dancer'},
+                    'items': [story],
+                }],
+            },
+        })
+        extractor = InstagramStoryIE(YoutubeDL({'quiet': True, 'noplaylist': True}))
+        extractor._download_webpage = lambda *args, **kwargs: webpage
+        extractor._download_json = lambda *args, **kwargs: None
+
+        result = extractor._real_extract(
+            f'https://www.instagram.com/stories/chenchenyao/{story_id}')
+
+        self.assertEqual(result['formats'][0]['url'], 'https://cdn.example/story.mp4')
+        self.assertEqual(result['formats'][0]['height'], 1280)
 
 
 if __name__ == '__main__':
