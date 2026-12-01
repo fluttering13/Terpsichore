@@ -15,6 +15,7 @@ if (uploadKeyFile.exists()) {
 
 android {
     namespace = "com.fluttering13.terpsichore"
+    assetPacks += listOf(":dictation")
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -73,6 +74,21 @@ android {
         // Local Python regression checks must not add bytecode to the APK.
         ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:__pycache__:*.pyc"
     }
+}
+
+// Keep Sherpa models out of the Play base module. The install-time asset pack
+// makes them available offline immediately after Play installs the app.
+tasks.matching { it.name == "copyFlutterAssetsRelease" }.configureEach {
+    doLast {
+        outputs.files.files.forEach { output ->
+            val modelAssets = output.resolve("flutter_assets/asset/models/dictation")
+            if (modelAssets.exists()) modelAssets.deleteRecursively()
+            output.resolve("flutter_assets/asset/models/htdemucs_6s_fp16weights.onnx").delete()
+        }
+    }
+}
+tasks.matching { it.name == "assetPackReleasePreBundleTask" }.configureEach {
+    dependsOn(":dictation:stageDictationModels")
 }
 
 tasks.matching { it.name == "validateSigningRelease" }.configureEach {

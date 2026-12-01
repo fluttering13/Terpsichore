@@ -10,6 +10,7 @@ final class HtdemucsModelStore {
 
   static const assetPath = 'asset/models/htdemucs_6s_fp16weights.onnx';
   static const modelBytes = 136428532;
+  static const _bundledAssets = MethodChannel('terpsichore/dictation_assets');
   static Future<String>? _pending;
 
   Future<String> obtain({
@@ -50,14 +51,24 @@ final class HtdemucsModelStore {
     final temporary = File('${model.path}.preparing');
     if (await temporary.exists()) await temporary.delete();
     try {
-      final data = await rootBundle.load(assetPath);
-      if (data.lengthInBytes != modelBytes) {
-        throw const FormatException('App 內建的 AI 分離模型不完整，請重新安裝最新版本。');
+      if (Platform.isAndroid) {
+        await _bundledAssets.invokeMethod<void>('copy', {
+          'asset': assetPath,
+          'destination': temporary.path,
+        });
+      } else {
+        final data = await rootBundle.load(assetPath);
+        if (data.lengthInBytes != modelBytes) {
+          throw const FormatException('Invalid bundled HTDemucs model');
+        }
+        await temporary.writeAsBytes(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+          flush: true,
+        );
       }
-      await temporary.writeAsBytes(
-        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-        flush: true,
-      );
+      if (await temporary.length() != modelBytes) {
+        throw const FormatException('Invalid bundled HTDemucs model');
+      }
       if (await model.exists()) await model.delete();
       await temporary.rename(model.path);
       return model.path;
